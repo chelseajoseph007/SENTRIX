@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SENTRIX — Vulnerability Assessment Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <!-- Subtle Moving Cybersecurity Particles Background -->
+  <canvas id="bgParticles" class="bg-particles-canvas" aria-hidden="true"></canvas>
+  <!-- Shared SVG Icon Sprite -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="brandShieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#35f3ad" />
+        <stop offset="100%" stop-color="#0ec986" />
+      </linearGradient>
+      <linearGradient id="heroShieldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#8fffe0" />
+        <stop offset="45%" stop-color="#22ec9f" />
+        <stop offset="100%" stop-color="#08a372" />
+      </linearGradient>
+      <linearGradient id="heroShieldFill" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#17f0a3" stop-opacity="0.28" />
+        <stop offset="60%" stop-color="#063e34" stop-opacity="0.45" />
+        <stop offset="100%" stop-color="#031a1d" stop-opacity="0.7" />
+      </linearGradient>
+      <linearGradient id="heroPadlockGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#9dffe2" />
+        <stop offset="50%" stop-color="#25eb9f" />
+        <stop offset="100%" stop-color="#0db77b" />
+      </linearGradient>
+      <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#0b3b3b" stop-opacity="0" />
+        <stop offset="35%" stop-color="#14d898" stop-opacity="0.55" />
+        <stop offset="70%" stop-color="#22e8c0" stop-opacity="0.35" />
+        <stop offset="100%" stop-color="#0b3b3b" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#062133" stop-opacity="0" />
+        <stop offset="50%" stop-color="#12c994" stop-opacity="0.45" />
+        <stop offset="100%" stop-color="#062133" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="trendAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#22ec9f" stop-opacity="0.32" />
+        <stop offset="100%" stop-color="#22ec9f" stop-opacity="0.0" />
+      </linearGradient>
+      <linearGradient id="multiAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#20e59f" stop-opacity="0.28" />
+        <stop offset="100%" stop-color="#0a2533" stop-opacity="0.0" />
+      </linearGradient>
+      <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#33f5b0" />
+        <stop offset="60%" stop-color="#12d992" />
+        <stop offset="100%" stop-color="#0cb4a6" />
+      </linearGradient>
+      <linearGradient id="laptopScreenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0d2f3a" />
+        <stop offset="55%" stop-color="#071b27" />
+        <stop offset="100%" stop-color="#04101a" />
+      </linearGradient>
+      <filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="6" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="3" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <radialGradient id="ambientOrb" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#1beaa0" stop-opacity="0.32" />
+        <stop offset="55%" stop-color="#0e8c78" stop-opacity="0.12" />
+        <stop offset="100%" stop-color="#040b14" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="cbGhostGrad" x1="25%" y1="0%" x2="80%" y2="100%">
+        <stop offset="0%" stop-color="#f7fffe" />
+        <stop offset="55%" stop-color="#d9f6f0" />
+        <stop offset="100%" stop-color="#7ee0c8" />
+      </linearGradient>
+    </defs>
+
+    <!-- Original SENTRIX Chatbot Ghost Mascot -->
+    <symbol id="icon-chatbot-ghost" viewBox="0 0 180 150">
+      <g stroke="#e4fff8" stroke-width="3.2" stroke-linecap="round">
+        <line x1="51" y1="30" x2="42" y2="19" />
+        <line x1="38" y1="43" x2="27" y2="39" />
+      </g>
+      <path d="M88,26 C67,26 54,40 53,61 C52,74 44,82 32,85 C39,93 48,96 58,96 C64,104 74,108 88,108 C108,108 121,95 121,67 C121,41 109,26 88,26 Z" fill="url(#cbGhostGrad)" />
+      <g transform="rotate(-5 93 58)">
+        <path d="M63,53 L73,53" stroke="#08131d" stroke-width="3.4" stroke-linecap="round" />
+        <path d="M90,53 Q95,50 100,53" fill="none" stroke="#0b1824" stroke-width="3" />
+        <path d="M70,48 H91 C92,58 88,65 80,65 C72,65 69,58 70,48 Z" fill="#050d14" stroke="#243c4b" stroke-width="1.2" />
+        <path d="M99,48 H118 C119,58 115,65 108,65 C101,65 98,58 99,48 Z" fill="#050d14" stroke="#243c4b" stroke-width="1.2" />
+        <path d="M74,52 L79,59" stroke="#e4fff8" stroke-width="1.8" stroke-linecap="round" opacity="0.72" />
+        <path d="M103,52 L108,59" stroke="#e4fff8" stroke-width="1.8" stroke-linecap="round" opacity="0.72" />
+      </g>
+      <g transform="rotate(-3 122 92)">
+        <polygon points="103,75 152,70 144,111 96,113" fill="#0c2635" stroke="#2af2aa" stroke-width="2" />
+        <g transform="translate(124, 91) scale(0.75)">
+          <path d="M0,-14 L12,-9.5 V-1 C12,6.5 6.8,12.2 0,14.5 C-6.8,12.2 -12,6.5 -12,-1 V-9.5 Z" fill="#0e3c38" stroke="#30f5ae" stroke-width="2.4" />
+          <circle cx="0" cy="0.5" r="3" fill="#35f3ad" />
+        </g>
+      </g>
+    </symbol>
+
+    <!-- Brand Shield Icon -->
+    <symbol id="icon-brand-shield" viewBox="0 0 32 32">
+      <path d="M16 2.5L5 6.8v7.6c0 7.1 4.7 13.4 11 15.1 6.3-1.7 11-8 11-15.1V6.8L16 2.5z" fill="url(#brandShieldGrad)" />
+      <path d="M16 6.2L8.4 9.2v5.1c0 5.1 3.2 9.6 7.6 11 4.4-1.4 7.6-5.9 7.6-11V9.2L16 6.2z" fill="#071923" />
+      <path d="M16 10.2c-1.8 0-3.2 1.4-3.2 3.2v1.6h-0.4c-.6 0-1 .4-1 1v4.4c0 .6.4 1 1 1h7.2c.6 0 1-.4 1-1V16c0-.6-.4-1-1-1h-0.4v-1.6c0-1.8-1.4-3.2-3.2-3.2zm-1.6 3.2c0-.9.7-1.6 1.6-1.6s1.6.7 1.6 1.6V15h-3.2v-1.6z" fill="#2af2aa" />
+    </symbol>
+
+    <!-- UI Icons -->
+    <symbol id="icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10.5L12 3l9 7.5" />
+      <path d="M5 9.5V20a1 1 0 001 1h4.5v-5.5a1 1 0 011-1h1a1 1 0 011 1V21H18a1 1 0 001-1V9.5" />
+    </symbol>
+    <symbol id="icon-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M20 20l-4.2-4.2" />
+      <path d="M11 8v6M8 11h6" opacity="0.6" />
+    </symbol>
+    <symbol id="icon-results" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="3.5" width="15" height="17" rx="2" />
+      <path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h4.5" />
+    </symbol>
+    <symbol id="icon-reports" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="3.5" width="16" height="17" rx="2" />
+      <path d="M8.5 16.5v-4M12 16.5v-7M15.5 16.5v-5" />
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+    </symbol>
+    <symbol id="icon-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+      <path d="M16 17l5-5-5-5M21 12H9" />
+    </symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.8-3.8" />
+    </symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 01-3.46 0" />
+    </symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </symbol>
+    <symbol id="icon-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 12H5M11 18l-6-6 6-6" />
+    </symbol>
+    <symbol id="icon-bolt" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M13 2L4.5 13H11l-1 9 9.5-11H13l1-9z" />
+    </symbol>
+    <symbol id="icon-shield-check" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2L4 5.5v5.6c0 5.1 3.4 9.7 8 10.9 4.6-1.2 8-5.8 8-10.9V5.5L12 2zm-1.1 14l-3.4-3.4 1.4-1.4 2 2 4.6-4.6 1.4 1.4L10.9 16z" />
+    </symbol>
+    <symbol id="icon-shield-check-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.5L4.5 5.6v5.2c0 4.9 3.2 9.4 7.5 10.7 4.3-1.3 7.5-5.8 7.5-10.7V5.6L12 2.5z" />
+      <path d="M8.8 12.1l2.2 2.2 4.3-4.3" />
+    </symbol>
+    <symbol id="icon-chart" viewBox="0 0 24 24" fill="currentColor">
+      <rect x="4" y="13" width="3.5" height="7" rx="1" />
+      <rect x="10.25" y="9" width="3.5" height="11" rx="1" />
+      <rect x="16.5" y="4" width="3.5" height="16" rx="1" />
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M17 9h-1V7a4 4 0 00-8 0v2H7a2 2 0 00-2 2v8a2 2 0 002 2h10a2 2 0 002-2v-8a2 2 0 00-2-2zm-7-2a2 2 0 114 0v2h-4V7zm2 9.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3z" />
+    </symbol>
+    <symbol id="icon-lock-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="10.5" width="14" height="10" rx="2" />
+      <path d="M8 10.5V7.5a4 4 0 018 0v3" />
+    </symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3.5 6.5L12 13l8.5-6.5" />
+    </symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </symbol>
+    <symbol id="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17.94 17.94A10.94 10.94 0 0112 19c-6.4 0-10-7-10-7a18.5 18.5 0 015.06-5.94M9.9 5.24A10.9 10.9 0 0112 5c6.4 0 10 7 10 7a18.5 18.5 0 01-2.16 3.19" />
+      <path d="M1 1l22 22" />
+    </symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5a1 1 0 01-1 1H5a1 1 0 01-1-1z" />
+    </symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 13a5 5 0 007.07 0l2.83-2.83a5 5 0 00-7.07-7.07L11.4 4.5" />
+      <path d="M14 11a5 5 0 00-7.07 0L4.1 13.83a5 5 0 007.07 7.07l1.4-1.4" />
+    </symbol>
+    <symbol id="icon-warning-triangle" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2.5L1.8 20a1.3 1.3 0 001.1 2h18.2a1.3 1.3 0 001.1-2L12 2.5zm1 15.5h-2v-2h2v2zm0-4h-2V9h2v5z" />
+    </symbol>
+    <symbol id="icon-info-circle" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm1 15h-2v-2h2zm0-4h-2V7h2z" />
+    </symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5" />
+      <path d="M4 19h16" />
+    </symbol>
+    <symbol id="icon-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 6l6 6-6 6" />
+    </symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </symbol>
+    <symbol id="icon-shield-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.5L4.5 5.6v5.2c0 4.9 3.2 9.4 7.5 10.7 4.3-1.3 7.5-5.8 7.5-10.7V5.6L12 2.5z" />
+      <rect x="9.5" y="11" width="5" height="4.2" rx="0.8" />
+      <path d="M10.5 11v-1.2a1.5 1.5 0 013 0V11" />
+    </symbol>
+    <symbol id="icon-deep-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3a6 6 0 00-6 6c0 4-2 6-2 6h16s-2-2-2-6a6 6 0 00-6-6z" />
+      <path d="M9.5 19a2.5 2.5 0 005 0" />
+      <circle cx="12" cy="9" r="1.5" />
+    </symbol>
+    <symbol id="icon-custom-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M9.5 10.5h5M9.5 13.5h5" opacity="0.2" />
+      <path d="M12 7v2M12 15v2M12 11v2" />
+    </symbol>
+    <symbol id="icon-quick-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" opacity="0.25" />
+      <path d="M12 3l3 8-3 2-3-2 3-8zM7 19l5-6 5 6H7z" />
+    </symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </symbol>
+    <symbol id="icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a8 8 0 01-8 8H7l-4 3 1.3-4.6A8 8 0 1121 12z" />
+      <circle cx="9" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="13" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="17" cy="12" r="1" fill="currentColor" stroke="none" />
+    </symbol>
+    <symbol id="icon-send" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M2.6 11.4l18.2-8.2c.8-.4 1.6.4 1.2 1.2l-8.2 18.2c-.4.8-1.6.7-1.9-.2l-2.1-6.5-6.5-2.1c-.9-.3-1-1.5-.2-1.9l-.5-.5z" />
+    </symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M5 12h14" />
+    </symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1.5 1.5 0 001.5 1.4h7A1.5 1.5 0 0017 20l1-13M9 7V4.5A1 1 0 0110 3.5h4a1 1 0 011 1V7" />
+    </symbol>
+  </svg>
+
+  <!-- ========================================================
+       PAGE 1: LANDING / HOME VIEW
+       ======================================================== -->
+  <section id="view-home" class="page-view active" aria-label="SENTRIX Home">
+    <!-- Roaming Animated Ghost Mascot (floats above homepage, pointer-events: none) -->
+    <div class="hero-ghost-mascot" id="ghostMascot" aria-hidden="true">
+      <div class="ghost-speech-bubble" id="ghostSpeechBubble">
+        <span class="ghost-speech-line">Welcome to</span>
+        <strong class="ghost-speech-brand">SENTRIX!</strong>
+      </div>
+
+      <div class="ghost-body-stage" id="ghostBodyStage">
+        <div class="ghost-bob-wrap">
+          <div class="ghost-flip-wrap" id="ghostFlipWrap">
+            <svg class="ghost-svg" viewBox="0 0 180 150" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="ghostBodyGrad" x1="25%" y1="0%" x2="80%" y2="100%">
+                  <stop offset="0%" stop-color="#f7fffe" />
+                  <stop offset="52%" stop-color="#d9f6f0" />
+                  <stop offset="100%" stop-color="#7ee0c8" />
+                </linearGradient>
+                <radialGradient id="ghostGlowBg" cx="52%" cy="55%" r="48%">
+                  <stop offset="0%" stop-color="#28f2aa" stop-opacity="0.38" />
+                  <stop offset="55%" stop-color="#22d3ee" stop-opacity="0.16" />
+                  <stop offset="100%" stop-color="#05131f" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="ghostOrbitGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.06" />
+                  <stop offset="35%" stop-color="#4bffca" stop-opacity="0.76" />
+                  <stop offset="80%" stop-color="#22e3d0" stop-opacity="0.52" />
+                  <stop offset="100%" stop-color="#23e99e" stop-opacity="0.06" />
+                </linearGradient>
+                <linearGradient id="ghostLaptopLid" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#123042" />
+                  <stop offset="100%" stop-color="#071521" />
+                </linearGradient>
+              </defs>
+
+              <!-- Soft ambient neon cyan/green glow -->
+              <ellipse class="ghost-aura" cx="92" cy="82" rx="70" ry="54" fill="url(#ghostGlowBg)" />
+
+              <!-- Rear orbital swirl -->
+              <path d="M22,92 C14,76 42,63 90,64 C138,65 168,78 156,96"
+                    fill="none" stroke="url(#ghostOrbitGrad)" stroke-width="2" stroke-linecap="round" opacity="0.62" />
+
+              <!-- Cute motion / sparkle lines -->
+              <g class="ghost-sparkles" stroke="#e4fff8" stroke-width="2.6" stroke-linecap="round">
+                <line x1="51" y1="30" x2="43" y2="21" />
+                <line x1="39" y1="42" x2="29" y2="39" />
+              </g>
+
+              <!-- Cute left waving arm (animates enthusiastically when waving) -->
+              <g class="ghost-wave-hand">
+                <path d="M60,74 C49,70 43,62 46,56 C49,50 57,54 63,65 Z"
+                      fill="#e9fcf8" stroke="#6edcc5" stroke-width="1.2" />
+              </g>
+
+              <!-- Ghost body with flowing wavy tail -->
+              <path d="M88,26 C67,26 54,40 53,61 C52,74 44,82 32,85 C39,93 48,96 58,96 C64,104 74,108 88,108 C108,108 121,95 121,67 C121,41 109,26 88,26 Z"
+                    fill="url(#ghostBodyGrad)" filter="url(#softGlow)" />
+              <!-- Subtle highlight & rim shadow -->
+              <path d="M62,38 C69,30 82,28 94,30 C82,31 70,38 64,51 C61,46 61,42 62,38 Z"
+                    fill="#ffffff" opacity="0.72" />
+              <path d="M36,86 C45,91 53,91 61,90 C68,98 78,102 90,102 C104,102 115,96 119,82 C116,97 104,108 88,108 C73,108 63,104 58,96 C48,96 39,92 36,86 Z"
+                    fill="#4ecab0" opacity="0.28" />
+
+              <!-- Cool black sunglasses -->
+              <g class="ghost-shades" transform="rotate(-5 93 58)">
+                <path d="M63,53 L73,53" stroke="#08131d" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M114,53 L121,54" stroke="#08131d" stroke-width="3" stroke-linecap="round" />
+                <path d="M90,53 Q95,50 100,53" fill="none" stroke="#0b1824" stroke-width="3" stroke-linecap="round" />
+                <path d="M70,48 H91 C92,58 88,65 80,65 C72,65 69,58 70,48 Z"
+                      fill="#050d14" stroke="#243c4b" stroke-width="1.2" />
+                <path d="M99,48 H118 C119,58 115,65 108,65 C101,65 98,58 99,48 Z"
+                      fill="#050d14" stroke="#243c4b" stroke-width="1.2" />
+                <path d="M74,52 L79,59" stroke="#e4fff8" stroke-width="1.8" stroke-linecap="round" opacity="0.72" />
+                <path d="M78,51 L81,55" stroke="#e4fff8" stroke-width="1.2" stroke-linecap="round" opacity="0.52" />
+                <path d="M103,52 L108,59" stroke="#e4fff8" stroke-width="1.8" stroke-linecap="round" opacity="0.72" />
+              </g>
+
+              <!-- Cute tiny smile -->
+              <path d="M91,71 Q95,74.5 99,70.5" fill="none" stroke="#18474c" stroke-width="1.7" stroke-linecap="round" opacity="0.65" />
+
+              <!-- Front orbital ring swoosh -->
+              <path d="M24,93 C44,112 108,116 146,101 C153,98 156,96 156,96"
+                    fill="none" stroke="url(#ghostOrbitGrad)" stroke-width="2.1" stroke-linecap="round" filter="url(#softGlow)" />
+
+              <!-- Laptop base -->
+              <polygon points="72,107 109,107 116,115 69,115" fill="#0d2230" stroke="#2aeaa4" stroke-width="1" stroke-opacity="0.62" />
+              <line x1="74" y1="112" x2="108" y2="112" stroke="#23e99e" stroke-width="1" stroke-opacity="0.32" />
+
+              <!-- Open laptop lid with glowing SENTRIX shield logo -->
+              <g transform="rotate(-3 122 92)">
+                <polygon points="103,75 152,70 144,111 96,113"
+                         fill="url(#ghostLaptopLid)" stroke="#2af2aa" stroke-width="1.6" stroke-opacity="0.82" filter="url(#softGlow)" />
+                <polygon points="106,78 148,74 141,108 100,110"
+                         fill="none" stroke="#6affd0" stroke-width="0.65" stroke-opacity="0.35" />
+                <g transform="translate(124, 91) scale(0.72)">
+                  <path d="M0,-14 L12,-9.5 V-1 C12,6.5 6.8,12.2 0,14.5 C-6.8,12.2 -12,6.5 -12,-1 V-9.5 Z"
+                        fill="#0e3c38" stroke="#30f5ae" stroke-width="2.2" />
+                  <path d="M0,-8.8 L6.8,-6.2 V-0.8 C6.8,3.8 3.9,7.4 0,8.9 C-3.9,7.4 -6.8,3.8 -6.8,-0.8 V-6.2 Z"
+                        fill="#071e26" stroke="#2af2aa" stroke-width="1.4" />
+                  <circle cx="0" cy="0.5" r="2.7" fill="#35f3ad" />
+                </g>
+              </g>
+
+              <!-- Tiny right hand gripping laptop edge -->
+              <ellipse cx="98" cy="96" rx="6.5" ry="5" transform="rotate(-12 98 96)" fill="#e6faf5" />
+              <path d="M93,97 C95,99.5 99,100 103,98" fill="none" stroke="#6cd7c0" stroke-width="1.2" opacity="0.6" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="landing-bg" aria-hidden="true">
+      <div class="landing-radial-glow"></div>
+      <svg class="landing-waves" viewBox="0 0 1440 900" preserveAspectRatio="none">
+        <path d="M-80,670 C240,560 440,730 760,640 C1060,555 1230,680 1520,560" fill="none" stroke="url(#waveGrad1)" stroke-width="3" opacity="0.95" filter="url(#softGlow)" />
+        <path d="M-80,715 C260,600 470,765 810,665 C1090,585 1260,720 1520,610" fill="none" stroke="url(#waveGrad2)" stroke-width="2" opacity="0.78" />
+        <path d="M640,120 C840,260 1120,160 1480,320" fill="none" stroke="url(#waveGrad1)" stroke-width="1.8" opacity="0.48" />
+        <path d="M-40,540 C260,470 500,630 820,520 C1100,425 1260,530 1500,430" fill="none" stroke="url(#waveGrad2)" stroke-width="1.5" opacity="0.58" />
+        <path d="M120,695 C420,540 680,740 1020,560 C1240,445 1360,505 1520,455" fill="none" stroke="#29f2bb" stroke-width="1.3" opacity="0.34" />
+      </svg>
+    </div>
+
+    <div class="landing-hero-wrapper">
+      <!-- Navbar -->
+      <header class="landing-nav">
+        <a href="#home" class="brand" data-nav="home">
+          <svg class="brand-icon"><use href="#icon-brand-shield" /></svg>
+          <span class="brand-name">SENTRIX</span>
+        </a>
+
+        <button class="landing-menu-toggle" id="landingMenuBtn" aria-label="Toggle navigation menu">
+          <svg class="icon"><use href="#icon-menu" /></svg>
+        </button>
+
+        <nav class="landing-links" id="landingLinks">
+          <a href="#home" class="nav-link active" data-landing-link="home">Home</a>
+          <a href="#features" class="nav-link" data-landing-link="features">Features</a>
+          <a href="#about" class="nav-link" data-landing-link="about">About</a>
+          <button class="btn btn-primary btn-pill" data-nav="login">Get Started</button>
+        </nav>
+      </header>
+
+      <!-- Hero Content -->
+      <main class="landing-hero">
+        <div class="hero-copy">
+          <h1 class="hero-title">
+            Find Vulnerabilities.<br />
+            <span class="text-neon">Strengthen Your Security.</span>
+          </h1>
+          <p class="hero-subtitle">
+            SENTRIX is an intelligent vulnerability assessment platform that helps you detect security risks and stay one step ahead.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-pill btn-lg" data-nav="login">
+              <span>Start Scanning</span>
+              <svg class="icon icon-sm"><use href="#icon-arrow-right" /></svg>
+            </button>
+            <button class="btn btn-outline btn-pill btn-lg" id="learnMoreBtn">
+              Learn More
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-visual-stage">
+            <!-- Stationary Glowing Cyber Shield SVG -->
+            <svg class="hero-shield-svg" viewBox="0 0 560 460" xmlns="http://www.w3.org/2000/svg">
+              <!-- Outer ambient glow -->
+              <ellipse class="hero-aura-pulse" cx="290" cy="228" rx="210" ry="185" fill="url(#ambientOrb)" />
+
+              <!-- Sweeping orbital energy arcs -->
+              <path d="M55,310 C120,175 230,90 420,96" fill="none" stroke="#1cf0a4" stroke-width="1.5" stroke-opacity="0.32" />
+              <path d="M40,335 C150,245 310,335 510,205" fill="none" stroke="#1ef0be" stroke-width="2" stroke-opacity="0.45" filter="url(#softGlow)" />
+              <path d="M90,140 C220,30 430,80 515,270" fill="none" stroke="#0fb58c" stroke-width="1.2" stroke-dasharray="6 7" stroke-opacity="0.45" />
+              <ellipse class="hero-orbit-ring" cx="290" cy="235" rx="188" ry="64" transform="rotate(-17 290 235)" fill="none" stroke="#22efa3" stroke-width="1.4" stroke-opacity="0.34" />
+
+              <!-- Cyber nodes & particles -->
+              <g fill="#6affd0" opacity="0.85" filter="url(#softGlow)">
+                <circle cx="112" cy="186" r="3" />
+                <circle cx="468" cy="158" r="2.6" />
+                <circle cx="430" cy="340" r="2.4" />
+                <circle cx="164" cy="348" r="2.8" />
+                <circle cx="290" cy="40" r="2.2" />
+                <circle cx="496" cy="250" r="2" />
+                <circle cx="88" cy="272" r="2" />
+              </g>
+
+              <!-- Outer energy shield halo -->
+              <path d="M290 48 L434 102 V216 C434 316 373 386 290 418 C207 386 146 316 146 216 V102 Z"
+                    fill="none" stroke="#1cf2a5" stroke-width="2.5" stroke-opacity="0.35" filter="url(#neonGlow)" />
+
+              <!-- Main Neon Shield -->
+              <path d="M290 68 L412 114 V212 C412 298 360 361 290 389 C220 361 168 298 168 212 V114 Z"
+                    fill="url(#heroShieldFill)" stroke="url(#heroShieldStroke)" stroke-width="4" filter="url(#neonGlow)" />
+
+              <!-- Inner circuit bevel -->
+              <path d="M290 92 L390 129 V210 C390 282 346 336 290 361 C234 336 190 282 190 210 V129 Z"
+                    fill="none" stroke="#6affd0" stroke-width="1.3" stroke-opacity="0.55" />
+
+              <!-- Diagonal light sheen -->
+              <path d="M290 94 L388 131 V178 L192 260 V131 Z" fill="#32f5ad" fill-opacity="0.06" />
+
+              <!-- Subtle matrix/grid accent lines inside shield -->
+              <g stroke="#29f0a8" stroke-opacity="0.16" stroke-width="1">
+                <line x1="205" y1="158" x2="375" y2="158" />
+                <line x1="205" y1="206" x2="375" y2="206" />
+                <line x1="212" y1="254" x2="368" y2="254" />
+                <line x1="234" y1="302" x2="346" y2="302" />
+              </g>
+            </svg>
+
+            <!-- True CSS 3D Holographic Rotating Padlock Overlay (pure inline SVGs, zero cross-SVG <use>) -->
+            <div class="hero-lock-3d-stage">
+              <div class="hero-lock-float">
+                <div class="hero-lock-halo"></div>
+                <div class="hero-lock-spinner">
+                  <!-- Back face -->
+                  <svg class="lock-layer lock-back" viewBox="0 0 128 176" overflow="visible">
+                    <path d="M30 82 V54 C30 30 45 14 64 14 C83 14 98 30 98 54 V82" fill="none" stroke="url(#heroPadlockGrad)" stroke-width="14" stroke-linecap="round" />
+                    <rect x="12" y="80" width="104" height="84" rx="16" fill="url(#heroPadlockGrad)" />
+                    <rect x="18" y="86" width="92" height="72" rx="12" fill="none" stroke="#d9fff2" stroke-width="1.5" stroke-opacity="0.5" />
+                    <circle cx="64" cy="116" r="11" fill="#051c20" />
+                    <path d="M58.5 120 L56 142 H72 L69.5 120 Z" fill="#051c20" />
+                    <circle cx="64" cy="116" r="11" fill="none" stroke="#7bffd7" stroke-width="1.3" stroke-opacity="0.65" />
+                  </svg>
+                  <!-- Translucent 3D holographic depth slices -->
+                  <svg class="lock-layer lock-slice-b2" viewBox="0 0 128 176" overflow="visible">
+                    <path d="M30 82 V54 C30 30 45 14 64 14 C83 14 98 30 98 54 V82" fill="none" stroke="#18d8b8" stroke-width="14" stroke-linecap="round" />
+                    <rect x="12" y="80" width="104" height="84" rx="16" fill="#0c9e8d" />
+                  </svg>
+                  <svg class="lock-layer lock-slice-b1" viewBox="0 0 128 176" overflow="visible">
+                    <path d="M30 82 V54 C30 30 45 14 64 14 C83 14 98 30 98 54 V82" fill="none" stroke="#1ae2c8" stroke-width="14" stroke-linecap="round" />
+                    <rect x="12" y="80" width="104" height="84" rx="16" fill="#0db59e" />
+                  </svg>
+                  <svg class="lock-layer lock-core" viewBox="0 0 128 176" overflow="visible">
+                    <path d="M30 82 V54 C30 30 45 14 64 14 C83 14 98 30 98 54 V82" fill="none" stroke="#22d3ee" stroke-width="14" stroke-linecap="round" />
+                    <rect x="12" y="80" width="104" height="84" rx="16" fill="#10c5b6" />
+                  </svg>
+                  <svg class="lock-layer lock-slice-f1" viewBox="0 0 128 176" overflow="visible">
+                    <path d="M30 82 V54 C30 30 45 14 64 14 C83 14 98 30 98 54 V82" fill="none" stroke="#1ae2c8" stroke-width="14" stroke-linecap="round" />
+                    <rect x="12" y="80" width="104" height="84" rx="16" fill="#0db59e" />
+                  </svg>
+                  <svg class="lock-layer lock-slice-f2" viewBox="0 0 128 176" overflow="visible">
+                    <path d="M30 82 V54 C30 30 45 14 64 14 C83 14 98 30 98 54 V82" fill="none" stroke="#18d8b8" stroke-width="14" stroke-linecap="round" />
+                    <rect x="12" y="80" width="104" height="84" rx="16" fill="#0c9e8d" />
+                  </svg>
+                  <!-- Front face -->
+                  <svg class="lock-layer lock-front" viewBox="0 0 128 176" overflow="visible">
+                    <path d="M30 82 V54 C30 30 45 14 64 14 C83 14 98 30 98 54 V82" fill="none" stroke="url(#heroPadlockGrad)" stroke-width="14" stroke-linecap="round" />
+                    <rect x="12" y="80" width="104" height="84" rx="16" fill="url(#heroPadlockGrad)" />
+                    <rect x="18" y="86" width="92" height="72" rx="12" fill="none" stroke="#d9fff2" stroke-width="1.5" stroke-opacity="0.52" />
+                    <circle cx="64" cy="116" r="11" fill="#051c20" />
+                    <path d="M58.5 120 L56 142 H72 L69.5 120 Z" fill="#051c20" />
+                    <circle cx="64" cy="116" r="11" fill="none" stroke="#7bffd7" stroke-width="1.3" stroke-opacity="0.65" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Bottom Feature Strip (exact 4 highlights from reference) -->
+      <div class="landing-strip" id="features-strip">
+        <div class="strip-item">
+          <span class="strip-icon"><svg><use href="#icon-bolt" /></svg></span>
+          <span class="strip-label">Fast Scanning</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-icon"><svg><use href="#icon-shield-check" /></svg></span>
+          <span class="strip-label">Accurate Results</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-icon"><svg><use href="#icon-chart" /></svg></span>
+          <span class="strip-label">Detailed Reports</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-icon"><svg><use href="#icon-lock" /></svg></span>
+          <span class="strip-label">Enhanced Security</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Below-the-fold matching sections so Features & About nav links scroll smoothly -->
+    <section class="landing-section" id="features-section">
+      <div class="landing-section-inner">
+        <div class="section-heading">
+          <span class="section-eyebrow">PLATFORM CAPABILITIES</span>
+          <h2>Complete Visibility Across Your Attack Surface</h2>
+          <p>Run automated assessments, prioritize real risk, and ship actionable fixes faster.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon"><svg><use href="#icon-bolt" /></svg></div>
+            <h3>Rapid Reconnaissance</h3>
+            <p>Scan domains, open ports, headers, and application endpoints in seconds with tuned assessment profiles.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon"><svg><use href="#icon-shield-check" /></svg></div>
+            <h3>Verified Findings</h3>
+            <p>Detect SQL injection, XSS, misconfigurations, and exposed services with clear severity scoring and low noise.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon"><svg><use href="#icon-chart" /></svg></div>
+            <h3>Executive Reporting</h3>
+            <p>Export PDF and CSV summaries, track weekly vulnerability trends, and monitor remediation progress in real time.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon"><svg><use href="#icon-lock" /></svg></div>
+            <h3>Security Workflows</h3>
+            <p>Review proof-of-concept evidence, follow guided remediation steps, and resolve issues directly in the console.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section landing-about" id="about-section">
+      <div class="landing-section-inner about-grid">
+        <div>
+          <span class="section-eyebrow">ABOUT SENTRIX</span>
+          <h2>Built for Proactive Cyber Defense</h2>
+          <p>
+            SENTRIX brings together streamlined web vulnerability scanning, risk scoring, and clean visual analytics in one focused dark-mode console. Whether you run quick checks before a release or scheduled deep assessments, SENTRIX keeps your team ahead of threats.
+          </p>
+          <button class="btn btn-primary btn-pill" data-nav="login">
+            <span>Open Console</span>
+            <svg class="icon icon-sm"><use href="#icon-arrow-right" /></svg>
+          </button>
+        </div>
+        <div class="about-stats-grid">
+          <div class="about-stat">
+            <strong>99.2%</strong>
+            <span>Detection Accuracy</span>
+          </div>
+          <div class="about-stat">
+            <strong>4 Modes</strong>
+            <span>Quick to Custom Scans</span>
+          </div>
+          <div class="about-stat">
+            <strong>Real-Time</strong>
+            <span>Severity Analytics</span>
+          </div>
+          <div class="about-stat">
+            <strong>1-Click</strong>
+            <span>PDF &amp; CSV Reports</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ========================================================
+       PAGE 2: LOGIN / SIGN UP VIEW
+       ======================================================== -->
+  <section id="view-login" class="page-view" aria-label="SENTRIX Login">
+    <div class="auth-shell">
+      <div class="auth-card-grid">
+        <!-- Left Branding Panel -->
+        <div class="auth-brand-panel">
+          <div class="auth-panel-bg" aria-hidden="true">
+            <svg class="auth-waves" viewBox="0 0 640 700" preserveAspectRatio="none">
+              <path d="M-40,510 C120,410 290,560 470,440 C560,380 610,360 680,310" fill="none" stroke="url(#waveGrad1)" stroke-width="2.6" opacity="0.88" filter="url(#softGlow)" />
+              <path d="M-40,560 C140,460 320,610 510,490 C590,440 620,410 680,375" fill="none" stroke="url(#waveGrad2)" stroke-width="1.9" opacity="0.68" />
+              <path d="M-40,210 C180,150 380,260 680,120" fill="none" stroke="url(#waveGrad2)" stroke-width="1.4" opacity="0.48" />
+              <g stroke="#1ef0b0" stroke-opacity="0.14" stroke-width="1">
+                <line x1="0" y1="360" x2="640" y2="360" />
+                <line x1="0" y1="430" x2="640" y2="430" />
+                <line x1="0" y1="500" x2="640" y2="500" />
+                <line x1="120" y1="290" x2="120" y2="620" />
+                <line x1="260" y1="260" x2="260" y2="650" />
+                <line x1="400" y1="260" x2="400" y2="650" />
+                <line x1="540" y1="290" x2="540" y2="620" />
+              </g>
+              <g fill="#6affd0" opacity="0.72" filter="url(#softGlow)">
+                <circle cx="120" cy="430" r="2.5" />
+                <circle cx="400" cy="360" r="2.2" />
+                <circle cx="540" cy="430" r="2.4" />
+                <circle cx="260" cy="500" r="2" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="auth-brand-copy">
+            <a href="#home" class="brand brand-lg" data-nav="home">
+              <svg class="brand-icon"><use href="#icon-brand-shield" /></svg>
+              <span class="brand-name text-neon">SENTRIX</span>
+            </a>
+            <h2 class="auth-tagline">
+              Secure Today.<br />
+              Stay Safe Tomorrow.
+            </h2>
+          </div>
+
+          <!-- Glowing Cyber Laptop + Shield SVG -->
+          <div class="auth-illustration" aria-hidden="true">
+            <svg viewBox="0 0 460 280" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="245" cy="195" rx="170" ry="62" fill="url(#ambientOrb)" />
+              <!-- Laptop lid outer -->
+              <g transform="rotate(-5 230 130)">
+                <rect x="128" y="34" width="218" height="142" rx="10" fill="#071824" stroke="#1e3c4e" stroke-width="3" />
+                <!-- Screen glow -->
+                <rect x="139" y="45" width="196" height="120" rx="5" fill="url(#laptopScreenGrad)" stroke="#1aeaa0" stroke-width="1" stroke-opacity="0.35" />
+                <!-- Subtle UI grid lines on screen -->
+                <line x1="154" y1="68" x2="210" y2="68" stroke="#1aeaa0" stroke-opacity="0.22" stroke-width="2" />
+                <line x1="154" y1="80" x2="195" y2="80" stroke="#1aeaa0" stroke-opacity="0.14" stroke-width="1.5" />
+                <line x1="154" y1="140" x2="205" y2="140" stroke="#22d3ee" stroke-opacity="0.18" stroke-width="1.5" />
+                <!-- Floating shield on screen -->
+                <path d="M237 64 L276 79 V112 C276 138 259 154 237 162 C215 154 198 138 198 112 V79 Z"
+                      fill="#12df97" fill-opacity="0.18" stroke="#28f2aa" stroke-width="2.6" filter="url(#neonGlow)" />
+                <g transform="translate(237, 114)">
+                  <path d="M-11 -6 V-15 C-11 -22 -6 -27 0 -27 C6 -27 11 -22 11 -15 V-6"
+                        fill="none" stroke="#6dffd0" stroke-width="4.5" stroke-linecap="round" />
+                  <rect x="-17" y="-7" width="34" height="27" rx="5" fill="#2af2aa" filter="url(#softGlow)" />
+                  <circle cx="0" cy="4" r="3.6" fill="#062226" />
+                  <path d="M-2 6 L-3 13 H3 L2 6 Z" fill="#062226" />
+                </g>
+              </g>
+              <!-- Laptop base perspective -->
+              <polygon points="122,182 346,164 388,218 86,238" fill="#0d2230" stroke="#224c5c" stroke-width="1.8" />
+              <polygon points="138,188 334,173 358,204 114,220" fill="#071722" stroke="#1cf0a4" stroke-width="0.9" stroke-opacity="0.28" />
+              <polygon points="86,238 388,218 388,225 86,245" fill="#06131d" />
+              <ellipse cx="235" cy="246" rx="145" ry="12" fill="#18e79d" opacity="0.18" filter="url(#neonGlow)" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Right Form Panel -->
+        <div class="auth-form-panel">
+          <div class="auth-form-inner" id="loginFormWrap">
+            <h1 class="auth-title">Welcome Back</h1>
+            <p class="auth-subtitle">Sign in to your account</p>
+
+            <form id="loginForm" class="auth-form" novalidate>
+              <label class="input-group">
+                <svg class="input-icon"><use href="#icon-mail" /></svg>
+                <input type="email" id="loginEmail" placeholder="Email Address" required autocomplete="email" />
+              </label>
+
+              <label class="input-group">
+                <svg class="input-icon"><use href="#icon-lock-outline" /></svg>
+                <input type="password" id="loginPassword" placeholder="Password" required autocomplete="current-password" />
+                <button type="button" class="input-action" id="toggleLoginPw" aria-label="Toggle password visibility">
+                  <svg class="icon"><use href="#icon-eye" /></svg>
+                </button>
+              </label>
+
+              <div class="auth-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="rememberMe" />
+                  <span class="checkbox-box"></span>
+                  <span>Remember Me</span>
+                </label>
+                <button type="button" class="text-link text-neon" id="forgotPwBtn">Forgot Password?</button>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-pill btn-block btn-lg">
+                <span>Login</span>
+                <svg class="icon icon-sm"><use href="#icon-arrow-right" /></svg>
+              </button>
+            </form>
+
+            <div class="auth-divider"><span>or</span></div>
+
+            <button type="button" class="btn btn-outline btn-pill btn-block btn-lg" id="showSignupBtn">
+              <svg class="icon icon-sm"><use href="#icon-user" /></svg>
+              <span>Create Account</span>
+            </button>
+
+            <button type="button" class="back-home-link" data-nav="home">
+              <svg class="icon icon-xs text-neon"><use href="#icon-arrow-left" /></svg>
+              <span>Back to Home</span>
+            </button>
+
+            <p class="auth-demo-note"><span class="live-dot"></span><span id="authModeLabel">Live API &middot; Ready to sign in</span></p>
+          </div>
+
+          <!-- Sign Up Form (toggles smoothly in place) -->
+          <div class="auth-form-inner hidden" id="signupFormWrap">
+            <h1 class="auth-title">Create Account</h1>
+            <p class="auth-subtitle">Start assessing your applications</p>
+
+            <form id="signupForm" class="auth-form" novalidate>
+              <label class="input-group">
+                <svg class="input-icon"><use href="#icon-user" /></svg>
+                <input type="text" id="signupName" placeholder="Full Name" required />
+              </label>
+
+              <label class="input-group">
+                <svg class="input-icon"><use href="#icon-mail" /></svg>
+                <input type="email" id="signupEmail" placeholder="Email Address" required />
+              </label>
+
+              <label class="input-group">
+                <svg class="input-icon"><use href="#icon-lock-outline" /></svg>
+                <input type="password" id="signupPassword" placeholder="Password (min. 6 characters)" required minlength="6" />
+              </label>
+
+              <label class="input-group">
+                <svg class="input-icon"><use href="#icon-shield-check-outline" /></svg>
+                <input type="password" id="signupConfirm" placeholder="Confirm Password" required />
+              </label>
+
+              <button type="submit" class="btn btn-primary btn-pill btn-block btn-lg">
+                <span>Create Account</span>
+                <svg class="icon icon-sm"><use href="#icon-arrow-right" /></svg>
+              </button>
+            </form>
+
+            <div class="auth-divider"><span>or</span></div>
+
+            <button type="button" class="btn btn-outline btn-pill btn-block btn-lg" id="showLoginBtn">
+              <span>Back to Login</span>
+            </button>
+
+            <button type="button" class="back-home-link" data-nav="home">
+              <svg class="icon icon-xs text-neon"><use href="#icon-arrow-left" /></svg>
+              <span>Back to Home</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================
+       AUTHENTICATED APP SHELL (PAGES 3–7)
+       ======================================================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a href="#dashboard" class="brand" data-nav="dashboard">
+          <svg class="brand-icon"><use href="#icon-brand-shield" /></svg>
+          <span class="brand-name">SENTRIX</span>
+        </a>
+        <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close sidebar">
+          <svg class="icon"><use href="#icon-close" /></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Application navigation">
+        <button class="sidebar-link active" data-nav="dashboard">
+          <svg class="icon"><use href="#icon-home" /></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="sidebar-link" data-nav="new-scan">
+          <svg class="icon"><use href="#icon-scan" /></svg>
+          <span>New Scan</span>
+        </button>
+        <button class="sidebar-link" data-nav="scan-results">
+          <svg class="icon"><use href="#icon-results" /></svg>
+          <span>Scan Results</span>
+        </button>
+        <button class="sidebar-link" data-nav="reports">
+          <svg class="icon"><use href="#icon-reports" /></svg>
+          <span>Reports</span>
+        </button>
+        <button class="sidebar-link" data-nav="settings">
+          <svg class="icon"><use href="#icon-settings" /></svg>
+          <span>Settings</span>
+        </button>
+        <button class="sidebar-link" id="sidebarChatbotBtn" type="button" aria-expanded="false" aria-controls="chatbotWidget">
+          <svg class="icon"><use href="#icon-chat" /></svg>
+          <span>Chatbot</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="demo-badge" id="backendStatusBadge" title="Connected to SENTRIX Express + SQLite backend">
+          <span class="live-dot"></span>
+          <span id="backendStatusText">Live API &middot; SQLite</span>
+        </div>
+        <button class="sidebar-link sidebar-logout" id="sidebarLogoutBtn">
+          <svg class="icon"><use href="#icon-logout" /></svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="app-main">
+      <!-- Subtle decorative cyber wave backdrop -->
+      <div class="app-bg-accent" aria-hidden="true">
+        <svg viewBox="0 0 1100 320" preserveAspectRatio="none">
+          <path d="M220,250 C420,90 660,260 910,70 C980,15 1040,40 1120,10" fill="none" stroke="url(#waveGrad1)" stroke-width="2" opacity="0.55" />
+          <path d="M360,300 C560,150 760,310 1120,120" fill="none" stroke="url(#waveGrad2)" stroke-width="1.4" opacity="0.45" />
+        </svg>
+      </div>
+
+      <!-- Top Header Bar -->
+      <header class="app-topbar" id="appTopbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu">
+            <svg class="icon"><use href="#icon-menu" /></svg>
+          </button>
+          <div class="search-box" id="topbarSearchWrap">
+            <svg class="icon search-icon"><use href="#icon-search" /></svg>
+            <input type="text" id="globalSearch" placeholder="Search anything..." autocomplete="off" />
+            <div class="search-results hidden" id="searchResultsPopover"></div>
+          </div>
+        </div>
+
+        <div class="topbar-right" id="topbarActions">
+          <div class="notif-wrap">
+            <button class="icon-btn" id="notifBtn" aria-label="Notifications">
+              <svg class="icon"><use href="#icon-bell" /></svg>
+              <span class="notif-dot" id="notifDot"></span>
+            </button>
+            <div class="notif-popover hidden" id="notifPopover">
+              <div class="popover-header">
+                <span>Notifications</span>
+                <button class="text-link text-neon text-xs" id="clearNotifsBtn">Mark all read</button>
+              </div>
+              <div id="notifList" class="notif-list"></div>
+            </div>
+          </div>
+          <button class="avatar-btn" id="topbarAvatarBtn" data-nav="settings" title="Account settings">
+            <span id="topbarAvatarText">C</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ====================================================
+           PAGE 3: DASHBOARD
+           ==================================================== -->
+      <section id="view-dashboard" class="app-view active" aria-label="Dashboard">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Dashboard</h1>
+            <p class="view-subtitle">Overview of your security status</p>
+          </div>
+          <button class="btn btn-primary btn-rounded" data-nav="new-scan">
+            <svg class="icon icon-sm"><use href="#icon-scan" /></svg>
+            <span>New Scan</span>
+            <svg class="icon icon-xs"><use href="#icon-arrow-right" /></svg>
+          </button>
+        </div>
+
+        <!-- 5 KPI Stat Cards -->
+        <div class="dash-stats-grid">
+          <div class="stat-card stat-card-score">
+            <div class="score-shield-badge">
+              <svg><use href="#icon-shield-check" /></svg>
+            </div>
+            <div class="stat-body">
+              <span class="stat-label">Security Score</span>
+              <div class="stat-score-row">
+                <strong class="stat-value-lg" id="dashScoreValue">92</strong>
+                <span class="stat-denom">/100</span>
+              </div>
+              <span class="stat-status text-neon" id="dashScoreStatus">Excellent</span>
+            </div>
+          </div>
+
+          <button class="stat-card stat-card-sev" data-filter-sev="Critical">
+            <div class="stat-sev-row">
+              <span class="sev-icon sev-critical"><svg><use href="#icon-warning-triangle" /></svg></span>
+              <span class="stat-label">Critical</span>
+            </div>
+            <strong class="stat-value" id="dashCriticalCount">2</strong>
+          </button>
+
+          <button class="stat-card stat-card-sev" data-filter-sev="High">
+            <div class="stat-sev-row">
+              <span class="sev-icon sev-high"><svg><use href="#icon-warning-triangle" /></svg></span>
+              <span class="stat-label">High</span>
+            </div>
+            <strong class="stat-value" id="dashHighCount">5</strong>
+          </button>
+
+          <button class="stat-card stat-card-sev" data-filter-sev="Medium">
+            <div class="stat-sev-row">
+              <span class="sev-icon sev-medium"><svg><use href="#icon-info-circle" /></svg></span>
+              <span class="stat-label">Medium</span>
+            </div>
+            <strong class="stat-value" id="dashMediumCount">8</strong>
+          </button>
+
+          <button class="stat-card stat-card-sev" data-filter-sev="Low">
+            <div class="stat-sev-row">
+              <span class="sev-icon sev-low"><svg><use href="#icon-info-circle" /></svg></span>
+              <span class="stat-label">Low</span>
+            </div>
+            <strong class="stat-value" id="dashLowCount">12</strong>
+          </button>
+        </div>
+
+        <!-- Bottom 3 Cards -->
+        <div class="dash-bottom-grid">
+          <div class="panel-card">
+            <h2 class="card-title">Risk Distribution</h2>
+            <div class="donut-layout">
+              <div class="chart-container" id="dashDonutChart"></div>
+              <ul class="donut-legend" id="dashDonutLegend"></ul>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h2 class="card-title">Security Trend</h2>
+            <div class="chart-container chart-line" id="dashTrendChart"></div>
+          </div>
+
+          <div class="panel-card recent-scans-card">
+            <h2 class="card-title">Recent Scans</h2>
+            <ul class="recent-scans-list" id="recentScansList"></ul>
+            <div class="card-footer-right">
+              <button class="text-link text-neon" data-nav="scan-results">
+                <span>View All</span>
+                <svg class="icon icon-xs"><use href="#icon-arrow-right" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================
+           PAGE 4: NEW SCAN
+           ==================================================== -->
+      <section id="view-new-scan" class="app-view" aria-label="New Scan">
+        <div class="newscan-bg-shield" aria-hidden="true">
+          <svg viewBox="0 0 320 260">
+            <ellipse cx="180" cy="120" rx="135" ry="112" fill="url(#ambientOrb)" />
+            <path d="M180 24 L256 54 V118 C256 172 224 210 180 229 C136 210 104 172 104 118 V54 Z"
+                  fill="url(#heroShieldFill)" stroke="url(#heroShieldStroke)" stroke-width="2.8" filter="url(#neonGlow)" />
+            <path d="M180 42 L238 66 V116 C238 160 212 192 180 209 C148 192 122 160 122 116 V66 Z"
+                  fill="none" stroke="#6affd0" stroke-width="1.2" stroke-opacity="0.48" />
+            <g transform="translate(180, 124)">
+              <path d="M-16 -8 V-22 C-16 -33 -9 -41 0 -41 C9 -41 16 -33 16 -22 V-8"
+                    fill="none" stroke="url(#heroPadlockGrad)" stroke-width="6.5" stroke-linecap="round" filter="url(#softGlow)" />
+              <rect x="-25" y="-9" width="50" height="40" rx="8" fill="url(#heroPadlockGrad)" filter="url(#neonGlow)" />
+              <circle cx="0" cy="8" r="5" fill="#051c20" />
+              <path d="M-2.8 10 L-4 21 H4 L2.8 10 Z" fill="#051c20" />
+            </g>
+            <g fill="#6bffd0" opacity="0.78" filter="url(#softGlow)">
+              <circle cx="90" cy="160" r="2.6" />
+              <circle cx="276" cy="82" r="2.4" />
+              <circle cx="256" cy="186" r="2" />
+              <circle cx="110" cy="70" r="2" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">New Scan</h1>
+            <p class="view-subtitle">Configure your scan settings</p>
+          </div>
+        </div>
+
+        <form id="newScanForm" class="panel-card new-scan-card" novalidate>
+          <div class="scan-laser-line" aria-hidden="true"></div>
+          <!-- Target URL -->
+          <div class="form-field">
+            <label for="scanUrlInput" class="url-field-box">
+              <span class="url-icon"><svg><use href="#icon-link" /></svg></span>
+              <span class="url-input-wrap">
+                <span class="url-label">Target Website URL</span>
+                <input type="url" id="scanUrlInput" placeholder="https://example.com" value="https://example.com" required />
+              </span>
+            </label>
+          </div>
+
+          <!-- Scan Type Cards -->
+          <div class="form-field">
+            <h3 class="field-heading">Scan Type</h3>
+            <div class="scan-type-grid" role="radiogroup" aria-label="Scan type">
+              <button type="button" class="scan-type-card" data-scan-type="quick">
+                <span class="scan-type-icon"><svg><use href="#icon-quick-scan" /></svg></span>
+                <span class="scan-type-meta">
+                  <strong>Quick Scan</strong>
+                  <small>Basic check</small>
+                </span>
+              </button>
+
+              <button type="button" class="scan-type-card selected" data-scan-type="standard">
+                <span class="scan-type-icon"><svg><use href="#icon-shield-check-outline" /></svg></span>
+                <span class="scan-type-meta">
+                  <strong>Standard Scan</strong>
+                  <small>Recommended</small>
+                </span>
+              </button>
+
+              <button type="button" class="scan-type-card" data-scan-type="deep">
+                <span class="scan-type-icon"><svg><use href="#icon-deep-scan" /></svg></span>
+                <span class="scan-type-meta">
+                  <strong>Deep Scan</strong>
+                  <small>In-depth analysis</small>
+                </span>
+              </button>
+
+              <button type="button" class="scan-type-card" data-scan-type="custom">
+                <span class="scan-type-icon"><svg><use href="#icon-custom-scan" /></svg></span>
+                <span class="scan-type-meta">
+                  <strong>Custom Scan</strong>
+                  <small>Advanced options</small>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Expandable Custom Scan Options -->
+          <div class="custom-options-panel hidden" id="customOptionsPanel">
+            <h4 class="custom-options-title">Select Assessment Modules</h4>
+            <div class="custom-checks-grid">
+              <label class="checkbox-label"><input type="checkbox" checked data-module="SQL Injection" /><span class="checkbox-box"></span><span>SQL Injection</span></label>
+              <label class="checkbox-label"><input type="checkbox" checked data-module="XSS" /><span class="checkbox-box"></span><span>Cross-Site Scripting</span></label>
+              <label class="checkbox-label"><input type="checkbox" checked data-module="Open Ports" /><span class="checkbox-box"></span><span>Port Scanning</span></label>
+              <label class="checkbox-label"><input type="checkbox" checked data-module="SSL/TLS" /><span class="checkbox-box"></span><span>SSL/TLS Ciphers</span></label>
+              <label class="checkbox-label"><input type="checkbox" data-module="CSRF" /><span class="checkbox-box"></span><span>CSRF Checks</span></label>
+              <label class="checkbox-label"><input type="checkbox" checked data-module="Security Headers" /><span class="checkbox-box"></span><span>HTTP Headers</span></label>
+            </div>
+          </div>
+
+          <!-- Authorization Checkbox -->
+          <div class="form-field auth-confirm-field">
+            <label class="checkbox-label">
+              <input type="checkbox" id="permissionCheck" checked />
+              <span class="checkbox-box"></span>
+              <span>I confirm that I own this website or have explicit permission to assess it.</span>
+            </label>
+          </div>
+
+          <!-- Scan Progress Bar (shown only while scanning) -->
+          <div class="scan-progress-box hidden" id="scanProgressBox">
+            <div class="scan-progress-head">
+              <span id="scanProgressStage">Initializing vulnerability engine...</span>
+              <strong id="scanProgressPct" class="text-neon">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="scanProgressFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="new-scan-actions">
+            <button type="submit" class="btn btn-primary btn-pill btn-lg" id="startScanBtn">
+              <span>Start Scan</span>
+              <svg class="icon icon-sm"><use href="#icon-arrow-right" /></svg>
+            </button>
+            <button type="button" class="btn btn-outline btn-pill btn-lg" id="clearScanBtn">
+              Clear
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ====================================================
+           PAGE 5: SCAN RESULTS
+           ==================================================== -->
+      <section id="view-scan-results" class="app-view" aria-label="Scan Results">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Scan Results</h1>
+            <p class="view-subtitle" id="resultsSubtitle">Analysis complete. Here are your findings.</p>
+          </div>
+          <div class="header-actions-group">
+            <select id="resultsAssetFilter" class="select-pill" aria-label="Filter by asset">
+              <option value="all">All Assets</option>
+            </select>
+            <button class="btn btn-outline btn-rounded" id="exportReportBtn">
+              <span>Export Report</span>
+              <svg class="icon icon-sm"><use href="#icon-download" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary Row with Risk Gauge -->
+        <div class="results-stats-grid">
+          <div class="stat-card gauge-card">
+            <div id="resultsRiskGauge" class="risk-gauge-wrap"></div>
+            <span class="risk-pill" id="resultsRiskBadge">Moderate Risk</span>
+          </div>
+
+          <button class="stat-card stat-card-sev" data-results-filter="Critical">
+            <div class="stat-sev-row">
+              <span class="sev-icon sev-critical"><svg><use href="#icon-warning-triangle" /></svg></span>
+              <span class="stat-label">Critical</span>
+            </div>
+            <strong class="stat-value" id="resCriticalCount">1</strong>
+          </button>
+
+          <button class="stat-card stat-card-sev" data-results-filter="High">
+            <div class="stat-sev-row">
+              <span class="sev-icon sev-high"><svg><use href="#icon-warning-triangle" /></svg></span>
+              <span class="stat-label">High</span>
+            </div>
+            <strong class="stat-value" id="resHighCount">3</strong>
+          </button>
+
+          <button class="stat-card stat-card-sev" data-results-filter="Medium">
+            <div class="stat-sev-row">
+              <span class="sev-icon sev-medium"><svg><use href="#icon-info-circle" /></svg></span>
+              <span class="stat-label">Medium</span>
+            </div>
+            <strong class="stat-value" id="resMediumCount">5</strong>
+          </button>
+
+          <button class="stat-card stat-card-sev" data-results-filter="Low">
+            <div class="stat-sev-row">
+              <span class="sev-icon sev-low"><svg><use href="#icon-info-circle" /></svg></span>
+              <span class="stat-label">Low</span>
+            </div>
+            <strong class="stat-value" id="resLowCount">2</strong>
+          </button>
+        </div>
+
+        <!-- Active Filter Chip (shown only when filtered) -->
+        <div class="active-filter-bar hidden" id="activeFilterBar">
+          <span>Showing severity: <strong id="activeFilterLabel"></strong></span>
+          <button class="text-link text-neon" id="clearResultsFilterBtn">Show All</button>
+        </div>
+
+        <!-- Findings Table -->
+        <div class="table-wrap panel-card">
+          <table class="findings-table">
+            <thead>
+              <tr>
+                <th>Vulnerability</th>
+                <th>Severity</th>
+                <th>Affected Asset</th>
+                <th>Description</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="findingsTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="resultsPagination"></div>
+      </section>
+
+      <!-- ====================================================
+           PAGE 6: REPORTS
+           ==================================================== -->
+      <section id="view-reports" class="app-view" aria-label="Reports">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Reports</h1>
+            <p class="view-subtitle">Your security insights at a glance</p>
+          </div>
+          <button class="btn btn-primary btn-rounded" id="downloadPdfBtn">
+            <span>Download PDF</span>
+            <svg class="icon icon-sm"><use href="#icon-download" /></svg>
+          </button>
+        </div>
+
+        <div class="reports-top-grid">
+          <div class="panel-card overall-security-card">
+            <h2 class="card-title">Overall Security</h2>
+            <div class="overall-ring-wrap" id="reportsOverallRing"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-header-inline">
+              <h2 class="card-title">Vulnerability Trend</h2>
+              <div class="inline-legend">
+                <span><i class="dot dot-critical"></i>Critical</span>
+                <span><i class="dot dot-high"></i>High</span>
+                <span><i class="dot dot-medium"></i>Medium</span>
+                <span><i class="dot dot-low"></i>Low</span>
+              </div>
+            </div>
+            <div class="chart-container chart-line" id="reportsTrendChart"></div>
+          </div>
+        </div>
+
+        <div class="reports-bottom-grid">
+          <div class="panel-card">
+            <h2 class="card-title">Top Issues</h2>
+            <div class="top-issues-list" id="topIssuesList"></div>
+          </div>
+
+          <div class="panel-card remediation-card">
+            <h2 class="card-title">Remediation Progress</h2>
+            <div class="remediation-bar-row">
+              <div class="progress-track progress-lg">
+                <div class="progress-fill" id="remediationFill" style="width: 78%"></div>
+              </div>
+              <strong id="remediationPct">78%</strong>
+            </div>
+            <p class="remediation-sub" id="remediationSub">24 of 31 issues resolved</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================
+           PAGE 7: SETTINGS
+           ==================================================== -->
+      <section id="view-settings" class="app-view" aria-label="Settings">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Settings</h1>
+            <p class="view-subtitle">Manage your account and preferences</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <!-- Profile Card -->
+          <div class="panel-card profile-card">
+            <div class="profile-avatar-lg" id="settingsAvatarPreview">
+              <span id="settingsAvatarText">C</span>
+            </div>
+            <h2 class="profile-name" id="settingsUserName">Chelsea Joseph</h2>
+            <p class="profile-email" id="settingsUserEmail">chelsea@example.com</p>
+            <input type="file" id="avatarFileInput" accept="image/*" class="hidden" />
+            <button type="button" class="btn btn-outline btn-rounded" id="changeAvatarBtn">
+              Change Profile Picture
+            </button>
+          </div>
+
+          <!-- Settings List Stack -->
+          <div class="settings-menu-stack">
+            <button type="button" class="settings-row-card" id="openChangePwBtn">
+              <span class="settings-row-left">
+                <svg class="icon"><use href="#icon-lock-outline" /></svg>
+                <span>Change Password</span>
+              </span>
+              <svg class="icon icon-sm muted-chevron"><use href="#icon-chevron-right" /></svg>
+            </button>
+
+            <button type="button" class="settings-row-card" id="openNotifPrefsBtn">
+              <span class="settings-row-left">
+                <svg class="icon"><use href="#icon-bell" /></svg>
+                <span>Notification Preferences</span>
+              </span>
+              <svg class="icon icon-sm muted-chevron"><use href="#icon-chevron-right" /></svg>
+            </button>
+
+            <div class="settings-row-card settings-row-static">
+              <span class="settings-row-left">
+                <svg class="icon"><use href="#icon-sun" /></svg>
+                <span>Theme Settings</span>
+              </span>
+              <div class="theme-toggle-wrap">
+                <span class="theme-mode-label" id="themeModeLabel">Dark Mode</span>
+                <label class="switch" aria-label="Toggle dark mode">
+                  <input type="checkbox" id="darkModeToggle" checked />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <button type="button" class="settings-row-card" id="openAccountSecBtn">
+              <span class="settings-row-left">
+                <svg class="icon"><use href="#icon-shield-lock" /></svg>
+                <span>Account Security</span>
+              </span>
+              <svg class="icon icon-sm muted-chevron"><use href="#icon-chevron-right" /></svg>
+            </button>
+
+            <button type="button" class="settings-logout-btn" id="settingsLogoutBtn">
+              <svg class="icon icon-sm"><use href="#icon-logout" /></svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Floating Built-in SENTRIX AI Assistant Widget (works across all dashboard pages) -->
+    <aside class="chatbot-widget" id="chatbotWidget" aria-label="SENTRIX AI Assistant" aria-hidden="true">
+      <div class="chatbot-card" id="chatbotCard">
+        <!-- Header -->
+        <div class="chatbot-header">
+          <div class="chatbot-header-left">
+            <div class="chatbot-mascot-avatar" aria-hidden="true">
+              <svg viewBox="0 0 180 150" xmlns="http://www.w3.org/2000/svg">
+                <use href="#icon-chatbot-ghost" />
+              </svg>
+            </div>
+            <div class="chatbot-header-meta">
+              <h2 class="chatbot-title">SENTRIX AI Assistant</h2>
+              <span class="chatbot-status"><span class="chatbot-status-dot"></span>Online</span>
+            </div>
+          </div>
+          <div class="chatbot-header-actions">
+            <button type="button" class="chatbot-win-btn" id="chatbotClearBtn" aria-label="Clear chat" title="Clear chat">
+              <svg class="icon icon-xs"><use href="#icon-trash" /></svg>
+            </button>
+            <button type="button" class="chatbot-win-btn" id="chatbotCloseBtn" aria-label="Close chatbot" title="Close">
+              <svg class="icon icon-sm"><use href="#icon-close" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Messages Stream -->
+        <div class="chatbot-body" id="chatbotBody">
+          <div class="chatbot-stage">
+            <div class="chatbot-messages" id="chatbotMessages"></div>
+
+            <!-- Snapchat-style Ghost Thinking Animation (reuses original header mascot) -->
+            <div class="chatbot-ghost-peek" id="chatbotGhostPeek" aria-hidden="true">
+              <div class="ghost-thought-bubble">
+                <span class="ghost-dot"></span>
+                <span class="ghost-dot"></span>
+                <span class="ghost-dot"></span>
+              </div>
+              <div class="ghost-peek-mascot">
+                <svg viewBox="0 0 180 150" xmlns="http://www.w3.org/2000/svg">
+                  <use href="#icon-chatbot-ghost" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Input Bar -->
+          <form class="chatbot-input-bar" id="chatbotForm" autocomplete="off">
+            <input type="text" id="chatbotInput" placeholder="Ask a question..." maxlength="800" aria-label="Ask a security question" />
+            <button type="submit" class="chatbot-send-btn" id="chatbotSendBtn" aria-label="Send message">
+              <svg class="icon"><use href="#icon-send" /></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ========================================================
+       REUSABLE MODAL DIALOG
+       ======================================================== -->
+  <div class="modal-overlay hidden" id="modalOverlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Details</h3>
+        <button class="icon-btn" id="modalCloseBtn" aria-label="Close modal">
+          <svg class="icon"><use href="#icon-close" /></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Chart Tooltip -->
+  <div class="chart-tooltip hidden" id="chartTooltip"></div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Custom Futuristic Neon Green Cursor + Digital Particle Trail -->
+  <div class="sentrix-cursor-layer" id="sentrixCursorLayer" aria-hidden="true">
+    <div class="sentrix-cursor-pulse" id="sentrixCursorPulse"></div>
+    <div class="sentrix-cursor-dot" id="sentrixCursorDot"></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/cursor.js"></script>
+  <script src="js/ghost.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
