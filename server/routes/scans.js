@@ -5,6 +5,16 @@ const { db, formatRelativeTime, logAudit } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { runPassiveScan } = require('../scanner/passiveScanner');
 
+let vercelWaitUntil = null;
+if (process.env.VERCEL) {
+  try {
+    const vf = require('@vercel/functions');
+    vercelWaitUntil = vf.waitUntil || (vf.default && vf.default.waitUntil) || null;
+  } catch {
+    vercelWaitUntil = null;
+  }
+}
+
 const router = express.Router();
 
 // GET /api/scans
@@ -136,8 +146,9 @@ router.post('/', requireAuth, (req, res) => {
 
   logAudit(userId, 'scan_started', { scanId, domain: target.hostname, scanType });
 
-  // Run passive scan asynchronously so frontend can poll live progress
-  setImmediate(async () => {
+  // Run passive scan asynchronously so frontend can poll live progress;
+  // use waitUntil on Vercel so the serverless invocation stays alive until completion.
+  const runScanTask = async () => {
     try {
       const result = await runPassiveScan(target, scanType, modules, (progress, stage) => {
         db.prepare('UPDATE scans SET progress = ?, stage = ? WHERE id = ?').run(progress, stage, scanId);
@@ -226,7 +237,20 @@ router.post('/', requireAuth, (req, res) => {
 
       logAudit(userId, 'scan_failed', { scanId, domain: target.hostname, error: err.message });
     }
-  });
+  };
+
+  const scheduleScan = () =>
+    new Promise((resolve) => {
+      setImmediate(() => {
+        runScanTask().finally(resolve);
+      });
+    });
+
+  if (vercelWaitUntil) {
+    vercelWaitUntil(scheduleScan());
+  } else {
+    scheduleScan();
+  }
 
   return res.status(202).json({
     scan: {

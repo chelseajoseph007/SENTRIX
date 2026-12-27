@@ -19,8 +19,8 @@ const chatRoutes = require('./routes/chat');
 
 const app = express();
 
-// Trust the first reverse proxy hop in production (Render) so req.ip and rate limiting work properly
-if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production') {
+// Trust the first reverse proxy hop in production (Vercel/Render) so req.ip and rate limiting work properly
+if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production' || process.env.VERCEL) {
   app.set('trust proxy', Math.max(1, Number(process.env.TRUST_PROXY_HOPS) || 1));
 }
 
@@ -45,6 +45,10 @@ const allowedOrigins = CORS_ORIGIN
       `http://127.0.0.1:${PORT}`,
       `http://localhost:${PORT}`,
       process.env.RENDER_EXTERNAL_URL,
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : null,
     ].filter(Boolean);
 
 app.use(cors({
@@ -155,23 +159,27 @@ app.use((err, req, res, next) => {
   });
 });
 
-const server = app.listen(PORT, HOST, () => {
-  console.log(`SENTRIX server running at http://${HOST}:${PORT}`);
-  console.log(`Demo account: chelsea@example.com / Sentrix@2026`);
-});
-
-function shutdown(signal) {
-  console.log(`\n[SENTRIX] Received ${signal}, shutting down cleanly...`);
-  server.close(() => {
-    try {
-      db.close();
-    } catch {
-      // ignore close errors
-    }
-    process.exit(0);
+if (require.main === module) {
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`SENTRIX server running at http://${HOST}:${PORT}`);
+    console.log(`Demo account: chelsea@example.com / Sentrix@2026`);
   });
-  setTimeout(() => process.exit(1), 5000).unref();
+
+  function shutdown(signal) {
+    console.log(`\n[SENTRIX] Received ${signal}, shutting down cleanly...`);
+    server.close(() => {
+      try {
+        db.close();
+      } catch {
+        // ignore close errors
+      }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 5000).unref();
+  }
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+module.exports = app;

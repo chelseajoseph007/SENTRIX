@@ -136,6 +136,17 @@ SENTRIX is designed for authorized security assessment and uses passive scanning
 - Findings should be independently verified before being treated as confirmed vulnerabilities.
 - Keep API keys, authentication secrets, and sensitive configuration private.
 
+## 🚀 Deployment (Vercel Demo)
+
+This repository also includes `vercel.json`, `.vercelignore`, and `api/index.js` for running SENTRIX as a Vercel demo:
+
+- Serves `index.html`, `css/`, and `js/` from `public/` (copied during the Vercel build without exposing `server/` files).
+- Runs Express via `/api/index.js` (`maxDuration: 60`) with `waitUntil` from `@vercel/functions` for background passive scans.
+- Uses `/tmp/sentrix.db` on Vercel and requires `JWT_SECRET` (≥24 chars) from environment variables.
+- **Note:** `/tmp` SQLite storage is ephemeral per warm serverless instance, so data resets on cold starts and isn't shared across concurrent instances.
+
+Live demo URL: `https://sentrix-demo-pi.vercel.app`
+
 ## 🚀 Deployment (Render)
 
 This repository includes a `Dockerfile`, `.dockerignore`, and `render.yaml` Blueprint configured for Node.js 22 (`node:sqlite`).

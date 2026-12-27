@@ -48,6 +48,10 @@ server/data/
 *.db-wal
 .jwt_secret
 
+# Vercel build/link state & generated static output
+.vercel/
+public/
+
 # Archives and local backup copies
 *.zip
 sentrix-backup/

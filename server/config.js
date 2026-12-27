@@ -5,15 +5,21 @@ const net = require('node:net');
 
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-const DATA_DIR = path.join(__dirname, 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_DIR = IS_VERCEL
+  ? path.join('/tmp', 'sentrix-data')
+  : path.join(__dirname, 'data');
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-// Use env JWT_SECRET or persist a generated strong secret locally
+// Use env JWT_SECRET (required on Vercel) or persist a generated strong secret locally
 function resolveJwtSecret() {
   if (process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 24) {
     return process.env.JWT_SECRET;
+  }
+  if (IS_VERCEL) {
+    throw new Error('JWT_SECRET environment variable (at least 24 characters) is required on Vercel.');
   }
   const secretFile = path.join(DATA_DIR, '.jwt_secret');
   if (fs.existsSync(secretFile)) {
@@ -119,8 +125,10 @@ module.exports = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   COOKIE_SECURE: process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production',
   DB_PATH: process.env.DB_PATH
-    ? path.resolve(path.join(__dirname, '..'), process.env.DB_PATH)
-    : path.join(DATA_DIR, 'sentrix.db'),
+    ? (IS_VERCEL && !path.isAbsolute(process.env.DB_PATH)
+        ? path.join('/tmp', path.basename(process.env.DB_PATH))
+        : path.resolve(path.join(__dirname, '..'), process.env.DB_PATH))
+    : (IS_VERCEL ? path.join('/tmp', 'sentrix.db') : path.join(DATA_DIR, 'sentrix.db')),
   CORS_ORIGIN: process.env.CORS_ORIGIN || null,
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
