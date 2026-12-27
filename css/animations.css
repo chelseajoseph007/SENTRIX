@@ -1,0 +1,691 @@
+/* ==========================================================
+   SENTRIX Futuristic Cybersecurity Animations & Glow FX
+   Performance-optimized (transform / opacity / stroke-dashoffset)
+   ========================================================== */
+
+/* Full-screen subtle moving particles canvas */
+.bg-particles-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+html[data-theme="light"] .bg-particles-canvas {
+  opacity: 0.25;
+}
+
+/* Keep main layers cleanly above background particles */
+#view-home,
+#view-login,
+#app-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Animated subtle neon aurora glow behind landing hero */
+.landing-radial-glow {
+  animation: auroraShift 12s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+
+@keyframes auroraShift {
+  0% { transform: scale(1) translate3d(0, 0, 0); opacity: 0.92; }
+  50% { transform: scale(1.04) translate3d(-12px, 8px, 0); opacity: 1; }
+  100% { transform: scale(1.02) translate3d(10px, -10px, 0); opacity: 0.95; }
+}
+
+/* Stationary Shield with Pulsing Aura + Orbital Ring */
+.hero-shield-svg {
+  will-change: auto;
+}
+
+.hero-shield-svg .hero-aura-pulse {
+  transform-origin: 290px 228px;
+  animation: shieldAuraPulse 4.2s ease-in-out infinite;
+}
+
+.hero-shield-svg .hero-orbit-ring {
+  transform-origin: 290px 235px;
+  animation: orbitPulse 7s ease-in-out infinite alternate;
+}
+
+/* ==========================================================
+   True CSS 3D Holographic Rotating Padlock
+   Centered precisely inside the stationary SENTRIX shield
+   ========================================================== */
+.hero-lock-3d-stage {
+  position: absolute;
+  left: 51.785%;
+  top: 46.74%;
+  width: 22.86%;
+  height: 38.26%;
+  transform: translate(-50%, -50%);
+  perspective: 900px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.hero-lock-float {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: lockHoloFloat 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-lock-halo {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 242, 178, 0.36) 0%, rgba(22, 212, 232, 0.16) 45%, transparent 72%);
+  filter: blur(8px);
+  pointer-events: none;
+  animation: holoAuraShift 4.8s ease-in-out infinite alternate;
+}
+
+.hero-lock-spinner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: lockTwirlY 9.5s linear infinite;
+  will-change: transform, filter;
+}
+
+/* Smooth hover boost without interrupting the 3D spin */
+.hero-lock-3d-stage:hover .hero-lock-halo {
+  filter: blur(12px) brightness(1.3);
+}
+
+.hero-lock-3d-stage:hover .hero-lock-spinner {
+  animation-duration: 5.5s;
+}
+
+/* Stacked 3D layers give genuine solid holographic depth edge-on */
+.lock-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.lock-back {
+  transform: translateZ(-6px) rotateY(180deg);
+  filter: drop-shadow(0 0 10px rgba(34, 224, 232, 0.55));
+  opacity: 0.96;
+}
+
+.lock-slice-b2 {
+  transform: translateZ(-4px);
+  opacity: 0.55;
+  filter: brightness(0.75);
+}
+
+.lock-slice-b1 {
+  transform: translateZ(-2px);
+  opacity: 0.72;
+  filter: brightness(0.88);
+}
+
+.lock-core {
+  transform: translateZ(0px);
+  opacity: 0.85;
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.5));
+}
+
+.lock-slice-f1 {
+  transform: translateZ(2px);
+  opacity: 0.75;
+  filter: brightness(0.9);
+}
+
+.lock-slice-f2 {
+  transform: translateZ(4px);
+  opacity: 0.55;
+  filter: brightness(0.82);
+}
+
+.lock-front {
+  transform: translateZ(6px);
+  filter: drop-shadow(0 0 14px rgba(35, 240, 168, 0.65));
+  opacity: 0.98;
+}
+
+@keyframes lockTwirlY {
+  0% {
+    transform: rotateY(0deg);
+    filter: drop-shadow(0 0 10px rgba(35, 238, 165, 0.45));
+  }
+  25% {
+    transform: rotateY(90deg);
+    filter: drop-shadow(0 0 18px rgba(34, 224, 238, 0.72));
+  }
+  50% {
+    transform: rotateY(180deg);
+    filter: drop-shadow(0 0 12px rgba(35, 238, 165, 0.52));
+  }
+  75% {
+    transform: rotateY(270deg);
+    filter: drop-shadow(0 0 18px rgba(34, 224, 238, 0.72));
+  }
+  100% {
+    transform: rotateY(360deg);
+    filter: drop-shadow(0 0 10px rgba(35, 238, 165, 0.45));
+  }
+}
+
+@keyframes lockHoloFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes holoAuraShift {
+  0% { opacity: 0.62; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1.1); }
+}
+
+/* Cute Ghost Mascot Roaming Bob, Glow, Sparkle & Waving Animations */
+.ghost-bob-wrap {
+  animation: ghostBob 3.1s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ghost-aura {
+  transform-origin: 92px 82px;
+  animation: ghostGlowPulse 3.6s ease-in-out infinite alternate;
+}
+
+.ghost-sparkles {
+  transform-origin: 42px 32px;
+  animation: ghostSparkle 2.2s ease-in-out infinite;
+}
+
+.ghost-wave-hand {
+  transform-origin: 60px 71px;
+  transform: rotate(8deg);
+  transition: transform 0.25s ease;
+}
+
+.hero-ghost-mascot.is-waving .ghost-wave-hand {
+  animation: ghostWave 0.65s ease-in-out infinite;
+}
+
+.hero-ghost-mascot.is-waving .ghost-sparkles {
+  animation: ghostSparkleExcited 0.9s ease-in-out infinite;
+}
+
+@keyframes ghostBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes ghostGlowPulse {
+  0% { opacity: 0.72; transform: scale(0.94); }
+  100% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes ghostSparkle {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
+}
+
+@keyframes ghostSparkleExcited {
+  0%, 100% { opacity: 1; transform: scale(1.12); }
+  50% { opacity: 0.55; transform: scale(0.9); }
+}
+
+@keyframes ghostWave {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(22deg); }
+}
+
+/* Reduced motion: park ghost calmly near the hero shield */
+@media (prefers-reduced-motion: reduce) {
+  .hero-ghost-mascot {
+    left: auto;
+    right: 34%;
+    top: 38%;
+    transform: none !important;
+  }
+
+  .hero-ghost-mascot .ghost-speech-bubble {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shieldAuraPulse {
+  0%, 100% { opacity: 0.78; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes orbitPulse {
+  0% { stroke-opacity: 0.24; transform: rotate(-17deg) scaleX(0.98); }
+  100% { stroke-opacity: 0.56; transform: rotate(-11deg) scaleX(1.03); }
+}
+
+@keyframes lockPulse {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(45, 250, 178, 0.35)); }
+  50% { filter: drop-shadow(0 0 18px rgba(70, 255, 200, 0.72)); }
+}
+
+/* Subtle pulsing shield on New Scan & Login */
+.newscan-bg-shield svg,
+.auth-illustration svg {
+  animation: gentleFloat 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* Animated neon gradient shift + shimmer sweep on Primary CTA buttons */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(95deg, #10cd88 0%, #2af0a8 45%, #22dfd8 75%, #16d591 100%);
+  background-size: 220% 100%;
+  animation: neonBtnShift 6s ease infinite;
+}
+
+@keyframes neonBtnShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.42) 50%, transparent 100%);
+  transform: skewX(-22deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.btn-primary:hover::after {
+  left: 145%;
+}
+
+/* Glassmorphism luminous spotlight hover on cards */
+.panel-card,
+.stat-card,
+.scan-type-card,
+.strip-item,
+.settings-row-card,
+.feature-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.panel-card::before,
+.stat-card::before,
+.strip-item::before,
+.feature-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(35, 233, 158, 0.13),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+}
+
+.panel-card:hover::before,
+.stat-card:hover::before,
+.strip-item:hover::before,
+.feature-card:hover::before {
+  opacity: 1;
+}
+
+.panel-card:hover {
+  border-color: rgba(45, 232, 175, 0.36);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38), 0 0 22px rgba(30, 224, 160, 0.08);
+}
+
+/* Staggered smooth card entrance animation */
+.reveal-card {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.reveal-card.is-visible {
+  animation: cardReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Animated SVG Chart Draw-In */
+.chart-line-draw {
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: drawStroke 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes drawStroke {
+  to { stroke-dashoffset: 0; }
+}
+
+.chart-fade-in {
+  opacity: 0;
+  animation: chartFade 0.8s ease 0.22s forwards;
+}
+
+@keyframes chartFade {
+  to { opacity: 1; }
+}
+
+.donut-seg {
+  opacity: 0;
+  animation: donutPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.donut-seg:nth-child(2) { animation-delay: 0.06s; }
+.donut-seg:nth-child(3) { animation-delay: 0.14s; }
+.donut-seg:nth-child(4) { animation-delay: 0.22s; }
+.donut-seg:nth-child(5) { animation-delay: 0.30s; }
+
+@keyframes donutPop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Animated shimmering progress bar */
+.progress-fill {
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.32) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: progressShimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes progressShimmer {
+  0% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(120%); }
+}
+
+/* Cyber Scanning Laser Line (New Scan Card) */
+.new-scan-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.scan-laser-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #22e99f 35%, #7dffe0 50%, #22e99f 65%, transparent 100%);
+  box-shadow: 0 0 18px rgba(35, 233, 158, 0.85), 0 0 36px rgba(34, 211, 238, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.new-scan-card.is-scanning .scan-laser-line {
+  opacity: 1;
+  animation: laserSweep 1.6s ease-in-out infinite;
+}
+
+@keyframes laserSweep {
+  0% { transform: translateY(0); opacity: 0; }
+  12% { opacity: 0.95; }
+  88% { opacity: 0.95; }
+  100% { transform: translateY(340px); opacity: 0; }
+}
+
+/* Subtle pulsing status indicator dot */
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+  display: inline-block;
+  flex-shrink: 0;
+  animation: livePulse 2s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.38); opacity: 0.55; }
+}
+
+/* Clearly labelled Demo Mode / Mock Data Badge */
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--neon);
+  background: rgba(35, 233, 158, 0.09);
+  border: 1px solid rgba(35, 233, 158, 0.28);
+  margin-bottom: 10px;
+  width: 100%;
+  justify-content: center;
+}
+
+.auth-demo-note {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Smooth page switch */
+.page-view.active,
+.app-view.active {
+  animation: pageReveal 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pageReveal {
+  from { opacity: 0.72; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Active scanning pulse on Start Scan button */
+.btn-scanning {
+  box-shadow: 0 0 28px rgba(35, 233, 158, 0.55) !important;
+  animation: liveBtnGlow 1.1s ease-in-out infinite !important;
+}
+
+@keyframes liveBtnGlow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.16); }
+}
+
+/* ==========================================================
+   Custom Futuristic Glowing Neon Green Cursor (#00FF66)
+   ========================================================== */
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor *,
+  html.has-custom-cursor *::before,
+  html.has-custom-cursor *::after {
+    cursor: none !important;
+  }
+
+  /* Restore native text/select cursors for form inputs */
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor [contenteditable="true"] {
+    cursor: text !important;
+  }
+
+  html.has-custom-cursor select {
+    cursor: pointer !important;
+  }
+}
+
+.sentrix-cursor-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100000;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.sentrix-cursor-layer.is-visible {
+  opacity: 1;
+}
+
+.sentrix-cursor-layer.is-native-input .sentrix-cursor-dot {
+  opacity: 0;
+}
+
+/* Sharp bright neon-green dot with subtle circular glow (zero transform transition = zero lag) */
+.sentrix-cursor-dot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: radial-gradient(circle, #ffffff 0%, #9dffcb 42%, #00FF66 100%);
+  box-shadow:
+    0 0 6px #ffffff,
+    0 0 14px rgba(0, 255, 102, 0.9),
+    0 0 26px rgba(0, 255, 102, 0.38);
+  transition: opacity 0.12s ease, box-shadow 0.15s ease;
+}
+
+.sentrix-cursor-layer.is-hover .sentrix-cursor-dot {
+  box-shadow:
+    0 0 8px #ffffff,
+    0 0 18px #00FF66,
+    0 0 34px rgba(0, 255, 102, 0.65);
+}
+
+/* Quick circular neon pulse on click */
+.sentrix-cursor-pulse {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border-radius: 50%;
+  border: 1.5px solid #00FF66;
+  box-shadow: 0 0 12px rgba(0, 255, 102, 0.75);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Pooled tiny digital energy particles (neon green & teal) */
+.sentrix-cursor-particle {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 4.5px;
+  height: 4.5px;
+  margin-left: -2.25px;
+  margin-top: -2.25px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: #00FF66;
+  box-shadow: 0 0 7px rgba(0, 255, 102, 0.9);
+}
+
+.sentrix-cursor-particle.is-teal {
+  background: #22d3ee;
+  box-shadow: 0 0 7px rgba(34, 211, 238, 0.9);
+}
+
+/* Light theme contrast adjustment */
+html[data-theme="light"] .sentrix-cursor-dot {
+  background: radial-gradient(circle, #e8fff1 0%, #24e875 45%, #00b84d 100%);
+  box-shadow:
+    0 0 5px rgba(0, 200, 83, 0.9),
+    0 0 16px rgba(0, 255, 102, 0.45);
+}
+
+/* Accessibility & Performance: Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: auto !important;
+  }
+
+  .sentrix-cursor-layer {
+    display: none !important;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .bg-particles-canvas {
+    display: none;
+  }
+
+  .reveal-card {
+    opacity: 1;
+    transform: none;
+  }
+
+  .chart-line-draw {
+    stroke-dashoffset: 0;
+  }
+
+  .chart-fade-in,
+  .donut-seg {
+    opacity: 1;
+  }
+}

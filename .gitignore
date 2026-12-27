@@ -41,6 +41,17 @@ build/Release
 node_modules/
 jspm_packages/
 
+# Runtime SQLite database and generated secrets
+server/data/
+*.db
+*.db-shm
+*.db-wal
+.jwt_secret
+
+# Archives and local backup copies
+*.zip
+sentrix-backup/
+
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/
 

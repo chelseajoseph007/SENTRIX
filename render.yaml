@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: sentrix
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DB_PATH
+        value: ./server/data/sentrix.db
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: CHAT_RATE_LIMIT_PER_MIN
+        value: "15"
+      - key: CHAT_DAILY_LIMIT
+        value: "200"
+    # Optional: Persistent SQLite storage requires a paid Render instance (Starter+).
+    # To keep SQLite data across redeploys/restarts, switch to a paid plan, change
+    # DB_PATH above to /var/data/sentrix.db, and uncomment the block below:
+    # disk:
+    #   name: sentrix-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

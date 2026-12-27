@@ -136,6 +136,25 @@ SENTRIX is designed for authorized security assessment and uses passive scanning
 - Findings should be independently verified before being treated as confirmed vulnerabilities.
 - Keep API keys, authentication secrets, and sensitive configuration private.
 
+## 🚀 Deployment (Render)
+
+This repository includes a `Dockerfile`, `.dockerignore`, and `render.yaml` Blueprint configured for Node.js 22 (`node:sqlite`).
+
+1. In Render, click **New → Blueprint** and connect this GitHub repository (`chelseajoseph007/SENTRIX`).
+2. Render automatically reads `render.yaml`, builds the Docker image, generates `JWT_SECRET`, and checks `/api/health`.
+3. *(Optional)* Set `GEMINI_API_KEY` in the Render dashboard environment variables to enable live Gemini AI responses (otherwise the built-in assistant is used).
+4. **SQLite persistence note:** Render's free plan uses an ephemeral filesystem (data resets on redeploys/restarts). To persist SQLite data permanently, upgrade to a paid instance, change `DB_PATH` to `/var/data/sentrix.db`, and uncomment the `disk:` block in `render.yaml`.
+
+### Local Development
+
+```bash
+npm install
+cp .env.example .env
+npm start
+```
+
+Requires **Node.js >= 22.0.0**. Run automated tests with `npm test`.
+
 ## 🚀 Project Vision
 
 The vision behind SENTRIX is to create a unified cybersecurity environment where identifying security weaknesses, understanding their impact, and tracking improvements become simpler and more accessible.
