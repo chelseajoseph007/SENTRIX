@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { JWT_SECRET, JWT_EXPIRES_IN, COOKIE_SECURE } = require('../config');
+const { JWT_SECRET, JWT_EXPIRES_IN, COOKIE_SECURE, IS_VERCEL } = require('../config');
 const { db, logAudit, seedDemoDataForUser } = require('../db');
 const { extractToken, requireAuth, sanitizeUser } = require('../middleware/auth');
 
@@ -113,10 +113,31 @@ router.post('/logout', (req, res) => {
     try {
       const payload = jwt.verify(token, JWT_SECRET);
       if (payload.jti) {
-        db.prepare(`
-          UPDATE sessions SET revoked_at = datetime('now') WHERE jti = ? AND revoked_at IS NULL
-        `).run(payload.jti);
-        logAudit(payload.sub, 'logout', { jti: payload.jti });
+        if (IS_VERCEL) {
+          const userExists = db.prepare('SELECT 1 FROM users WHERE id = ?').get(payload.sub);
+          if (userExists) {
+            const expiresAtIso = payload.exp
+              ? new Date(payload.exp * 1000).toISOString()
+              : new Date(Date.now() + parseDurationMs(JWT_EXPIRES_IN)).toISOString();
+            db.prepare(`
+              INSERT INTO sessions (jti, user_id, user_agent, ip, expires_at, revoked_at)
+              VALUES (?, ?, ?, ?, ?, datetime('now'))
+              ON CONFLICT(jti) DO UPDATE SET revoked_at = datetime('now')
+            `).run(
+              payload.jti,
+              payload.sub,
+              String(req.headers['user-agent'] || '').slice(0, 240) || null,
+              String(req.ip || req.socket?.remoteAddress || '').slice(0, 64) || null,
+              expiresAtIso
+            );
+            logAudit(payload.sub, 'logout', { jti: payload.jti });
+          }
+        } else {
+          db.prepare(`
+            UPDATE sessions SET revoked_at = datetime('now') WHERE jti = ? AND revoked_at IS NULL
+          `).run(payload.jti);
+          logAudit(payload.sub, 'logout', { jti: payload.jti });
+        }
       }
     } catch {
       // Ignore expired/invalid tokens on logout

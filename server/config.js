@@ -119,6 +119,7 @@ function normalizeTargetUrl(rawUrl) {
 }
 
 module.exports = {
+  IS_VERCEL,
   PORT: Number(process.env.PORT) || 5000,
   HOST: process.env.HOST || '127.0.0.1',
   JWT_SECRET: resolveJwtSecret(),

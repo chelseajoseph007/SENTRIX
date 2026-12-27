@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { JWT_SECRET } = require('../config');
+const { JWT_SECRET, IS_VERCEL } = require('../config');
 const { db } = require('../db');
 
 function parseCookies(cookieHeader) {
@@ -35,11 +35,17 @@ function requireAuth(req, res, next) {
       const session = db
         .prepare('SELECT jti, revoked_at, expires_at FROM sessions WHERE jti = ? AND user_id = ?')
         .get(payload.jti, payload.sub);
-      if (!session || session.revoked_at) {
+      if (session) {
+        if (session.revoked_at) {
+          return res.status(401).json({ error: 'Session has been revoked. Please sign in again.' });
+        }
+        if (session.expires_at && Date.parse(session.expires_at.replace(' ', 'T') + (session.expires_at.endsWith('Z') ? '' : 'Z')) <= Date.now()) {
+          return res.status(401).json({ error: 'Session has expired. Please sign in again.' });
+        }
+      } else if (!IS_VERCEL) {
+        // Persistent DBs require an active session row; on Vercel /tmp SQLite resets
+        // on cold starts, so trust valid signed JWTs unless explicitly revoked.
         return res.status(401).json({ error: 'Session has been revoked. Please sign in again.' });
-      }
-      if (session.expires_at && Date.parse(session.expires_at.replace(' ', 'T') + (session.expires_at.endsWith('Z') ? '' : 'Z')) <= Date.now()) {
-        return res.status(401).json({ error: 'Session has expired. Please sign in again.' });
       }
     }
     const user = db

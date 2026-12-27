@@ -711,7 +711,7 @@
         showToast(`Welcome back, ${currentUser.name.split(' ')[0]}!`);
         navigate('dashboard');
       } catch (err) {
-        handleApiError(err, 'Sign in failed.');
+        showToast(err?.message || 'Sign in failed.', 'error');
       }
     });
 
