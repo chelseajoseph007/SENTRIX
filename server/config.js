@@ -132,7 +132,7 @@ module.exports = {
     : (IS_VERCEL ? path.join('/tmp', 'sentrix.db') : path.join(DATA_DIR, 'sentrix.db')),
   CORS_ORIGIN: process.env.CORS_ORIGIN || null,
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
-  GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   OPENAI_API_KEY: process.env.OPENAI_API_KEY || '',
   OPENAI_MODEL: process.env.OPENAI_MODEL || 'gpt-4o-mini',
   CHAT_RATE_LIMIT_PER_MIN: Math.max(1, Number(process.env.CHAT_RATE_LIMIT_PER_MIN) || 15),
