@@ -679,12 +679,12 @@ function sanitizeHistory(rawHistory) {
 }
 
 function buildSystemPrompt(snap) {
-  const openList = (snap.allOpen && snap.allOpen.length ? snap.allOpen.slice(0, 12) : snap.topOpen) || [];
+  const openList = (snap.allOpen && snap.allOpen.length ? snap.allOpen.slice(0, 6) : snap.topOpen) || [];
   const topIssues = openList.length
     ? openList.map((f) => `- ${f.name} (${f.severity}, ${f.cve || 'CWE-0'}) on ${f.asset} [${f.endpoint}]: ${f.remediation}`).join('\n')
     : 'None';
   const scansList = snap.recentScans && snap.recentScans.length
-    ? snap.recentScans.slice(0, 8).map((s) => `- ${s.domain} (${s.scan_type}, status: ${s.status}, score: ${s.risk_score}/100)`).join('\n')
+    ? snap.recentScans.slice(0, 5).map((s) => `- ${s.domain} (${s.scan_type}, status: ${s.status}, score: ${s.risk_score}/100)`).join('\n')
     : 'No scans yet';
 
   return [
@@ -696,7 +696,7 @@ function buildSystemPrompt(snap) {
     'If asked comparison questions (like "who is better than you?"), answer playfully, honestly, and humbly instead of dodging the question.',
     'Only mention the user\'s SENTRIX security score, scans, or findings when the user explicitly asks about their scans, findings, security posture, vulnerabilities, or the SENTRIX platform. Do NOT bring up scan results or add cybersecurity disclaimers to unrelated answers.',
     'For cybersecurity topics, provide only defensive guidance, vulnerability explanations, and remediation steps — never provide exploit payloads or actionable attack instructions.',
-    'Format responses cleanly in markdown (short paragraphs or bullet lists when helpful).',
+    'Keep replies concise and snappy (usually 1-4 short sentences or brief bullets) unless the user asks for more detail. Format cleanly in markdown.',
     '',
     'SENTRIX platform guidance (use only when relevant to the user\'s question):',
     '- New Scan: runs a safe passive assessment (TLS/HTTPS, security headers, cookies, exposed metadata) on authorized HTTP/HTTPS targets.',

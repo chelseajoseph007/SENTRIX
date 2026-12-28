@@ -1184,8 +1184,15 @@
       wrap.appendChild(botRow);
     };
 
+    const CHAT_MIN_THINKING_MS = 3000;
+    const thinkingStart = Date.now();
+
     try {
       const res = await api.chat.send(msg, chatHistory);
+      const remaining = CHAT_MIN_THINKING_MS - (Date.now() - thinkingStart);
+      if (remaining > 0) {
+        await new Promise((resolve) => setTimeout(resolve, remaining));
+      }
       appendBotReply(formatChatText(res.reply));
       chatHistory.push({ role: 'user', content: msg });
       chatHistory.push({ role: 'assistant', content: res.reply });
