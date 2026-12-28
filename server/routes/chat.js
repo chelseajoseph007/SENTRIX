@@ -66,7 +66,7 @@ function enforceChatQuota(req, res, next) {
 
 function getUserSecuritySnapshot(userId) {
   const openRows = db.prepare(`
-    SELECT name, severity, asset, endpoint, cve, remediation
+    SELECT name, category, severity, asset, description, endpoint, cve, cvss, remediation, is_demo
     FROM findings
     WHERE user_id = ? AND resolved = 0
     ORDER BY
@@ -84,13 +84,13 @@ function getUserSecuritySnapshot(userId) {
   const totalOpen = counts.Critical + counts.High + counts.Medium + counts.Low;
   const securityScore = computeSecurityScore(counts, totalAll, resolved);
 
-  const lastScan = db.prepare(`
+  const recentScans = db.prepare(`
     SELECT domain, scan_type, risk_score, status, completed_at, created_at
     FROM scans
     WHERE user_id = ?
     ORDER BY datetime(created_at) DESC
-    LIMIT 1
-  `).get(userId);
+    LIMIT 10
+  `).all(userId);
 
   return {
     securityScore,
@@ -99,7 +99,9 @@ function getUserSecuritySnapshot(userId) {
     totalOpen,
     resolved,
     topOpen: openRows.slice(0, 4),
-    lastScan: lastScan || null,
+    allOpen: openRows,
+    recentScans,
+    lastScan: recentScans[0] || null,
   };
 }
 
@@ -110,8 +112,179 @@ const DEFAULT_SUGGESTIONS = [
   'How do I improve security?',
 ];
 
-function buildReply(rawMessage, snap) {
-  const q = rawMessage.toLowerCase();
+function buildDynamicSuggestions(snap) {
+  const list = [];
+  if (snap.topOpen && snap.topOpen.length) {
+    list.push(`How do I fix ${snap.topOpen[0].name}?`);
+  }
+  if (snap.lastScan) {
+    list.push(`Summarize ${snap.lastScan.domain}`);
+  }
+  list.push('Explain my scan results');
+  list.push('How do I improve security?');
+  return [...new Set(list)].slice(0, 4);
+}
+
+function buildReply(rawMessage, snap, history = []) {
+  const q = rawMessage.toLowerCase().trim();
+
+  // Assistant identity, role, and capabilities
+  if (
+    /\b(your job|your role|who are you|what are you|what do you do|what can you do|how can you help|your purpose)\b/i.test(q) ||
+    q === 'help' ||
+    q === 'help me'
+  ) {
+    const topHint = snap.topOpen?.[0]
+      ? `Right now, your highest-priority open issue is **${snap.topOpen[0].name}** (${snap.topOpen[0].severity}) on \`${snap.topOpen[0].asset}\`.`
+      : 'You currently have no open findings.';
+    return {
+      reply: [
+        'I am the **SENTRIX AI Assistant** — your built-in cybersecurity advisor.',
+        '',
+        'My job is to:',
+        '- **Analyze your live scan data** (you currently have a **' + snap.securityScore + '/100** score across **' + snap.recentScans.length + '** scan(s) and **' + snap.totalOpen + '** open finding(s)).',
+        '- **Explain vulnerabilities** (like SQL Injection, XSS, SSRF, Broken Access Control, Command Injection, TLS/HTTPS, and security headers).',
+        '- **Provide step-by-step remediation** tailored to the exact endpoints and findings in your account.',
+        '',
+        topHint,
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  // Gratitude / closing
+  if (/^(thanks|thank you|thx|ty|got it|awesome|great|cool|ok|okay)[!. ]*$/i.test(q)) {
+    return {
+      reply: `You're welcome! Let me know if you want remediation steps for any of your **${snap.totalOpen}** open finding(s) or want to review a specific scanned domain.`,
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  // Follow-up questions referencing previous turn
+  if (
+    /^(tell me more|explain more|more details|elaborate|why|how|what about that|give me an example|example)[?.! ]*$/i.test(q) &&
+    history.length > 0
+  ) {
+    const lastAssistant = [...history].reverse().find((h) => h.role === 'assistant')?.content || '';
+    if (lastAssistant.toLowerCase().includes('sql injection')) {
+      return {
+        reply: [
+          'For **SQL Injection**, the safest fix is replacing string-concatenated queries with **parameterized statements**.',
+          '- Example (Node/SQLite): `db.prepare("SELECT * FROM users WHERE id = ?").get(userId)`',
+          '- Never interpolate `req.query` or `req.body` directly inside SQL strings.',
+        ].join('\n'),
+        suggestions: ['What is XSS?', 'How can I fix vulnerabilities?'],
+      };
+    }
+    if (snap.topOpen.length) {
+      const f = snap.topOpen[0];
+      return {
+        reply: [
+          `Here is a deeper look at your top open finding **${f.name}** (${f.severity}) on \`${f.asset}\`:`,
+          `- **Endpoint:** \`${f.endpoint}\``,
+          `- **CWE / CVSS:** ${f.cve} (CVSS ${f.cvss})`,
+          `- **Issue:** ${f.description}`,
+          `- **Recommended Fix:** ${f.remediation}`,
+        ].join('\n'),
+        suggestions: buildDynamicSuggestions(snap),
+      };
+    }
+  }
+
+  // Scanned websites / scan history overview
+  if (
+    q.includes('which site') ||
+    q.includes('what site') ||
+    q.includes('what website') ||
+    q.includes('which website') ||
+    q.includes('scan history') ||
+    q.includes('my scans') ||
+    q.includes('scanned domain') ||
+    q.includes('all scans')
+  ) {
+    if (!snap.recentScans.length) {
+      return {
+        reply: 'You have not run any scans yet. Go to **New Scan** in the sidebar to assess your first authorized website.',
+        suggestions: ['How to run a scan?', 'What is SENTRIX?'],
+      };
+    }
+    const lines = snap.recentScans.map(
+      (s) => `- **${s.domain}** — ${s.scan_type} | Status: **${s.status}** | Risk Score: **${s.risk_score}/100**`
+    );
+    return {
+      reply: [
+        `You have **${snap.recentScans.length}** recent scan(s) in your history:`,
+        ...lines,
+        '',
+        'Ask me about any of those domains (for example, *"Summarize ' + snap.recentScans[0].domain + '"*) for its specific findings.',
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  // Specific scanned domain mentioned in the user's question
+  const matchedScan = snap.recentScans.find((s) => q.includes(s.domain.toLowerCase()));
+  if (matchedScan) {
+    const domainFindings = snap.allOpen.filter(
+      (f) => f.asset.toLowerCase() === matchedScan.domain.toLowerCase()
+    );
+    const list = domainFindings.length
+      ? domainFindings.slice(0, 5).map((f) => `- **${f.name}** (${f.severity}) at \`${f.endpoint}\` — ${f.remediation}`)
+      : ['- No open findings remain for this domain!'];
+    return {
+      reply: [
+        `**${matchedScan.domain}** (${matchedScan.scan_type}, status: **${matchedScan.status}**, risk score: **${matchedScan.risk_score}/100**):`,
+        `Open findings: **${domainFindings.length}**`,
+        '',
+        ...list,
+      ].join('\n'),
+      suggestions: domainFindings[0]
+        ? [`How do I fix ${domainFindings[0].name}?`, 'Explain my scan results', 'How do I improve security?']
+        : buildDynamicSuggestions(snap),
+    };
+  }
+
+  // Severity-specific or priority questions ("critical", "high", "worst", "priority")
+  const sevMatch = q.match(/\b(critical|high|medium|low)\b/i);
+  if (
+    sevMatch &&
+    (q.includes('finding') || q.includes('issue') || q.includes('vulnerabilit') || q.includes('my ') || q.includes('show') || q.includes('list') || q.includes('what'))
+  ) {
+    const targetSev = sevMatch[1].charAt(0).toUpperCase() + sevMatch[1].slice(1).toLowerCase();
+    const matching = snap.allOpen.filter((f) => f.severity === targetSev);
+    if (!matching.length) {
+      return {
+        reply: `You currently have **0 open ${targetSev}** findings. Your overall security score is **${snap.securityScore}/100**.`,
+        suggestions: buildDynamicSuggestions(snap),
+      };
+    }
+    return {
+      reply: [
+        `You have **${matching.length}** open **${targetSev}** finding(s):`,
+        ...matching.slice(0, 5).map((f) => `- **${f.name}** on \`${f.asset}\` (\`${f.endpoint}\`) — ${f.remediation}`),
+      ].join('\n'),
+      suggestions: [`How do I fix ${matching[0].name}?`, 'Explain my scan results', 'How do I improve security?'],
+    };
+  }
+
+  if (q.includes('most urgent') || q.includes('highest risk') || q.includes('worst') || q.includes('fix first') || q.includes('priority')) {
+    if (!snap.topOpen.length) {
+      return {
+        reply: `You have no open findings right now! Your security score is **${snap.securityScore}/100**.`,
+        suggestions: buildDynamicSuggestions(snap),
+      };
+    }
+    const f = snap.topOpen[0];
+    return {
+      reply: [
+        `Your highest-priority open finding is **${f.name}** (**${f.severity}**, CVSS ${f.cvss}) on \`${f.asset}\`:`,
+        `- **Endpoint:** \`${f.endpoint}\``,
+        `- **Why it matters:** ${f.description}`,
+        `- **How to fix:** ${f.remediation}`,
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
 
   // Live personalized scan results summary
   if (
@@ -368,6 +541,79 @@ function buildReply(rawMessage, snap) {
     };
   }
 
+  if (q.includes('command injection') || q.includes('cwe-78') || q.includes('rce')) {
+    return {
+      reply: [
+        '**Command Injection (CWE-78)** happens when untrusted input is passed into a system shell or OS command without strict validation, allowing arbitrary command execution.',
+        '',
+        '**How to prevent it:**',
+        '- Avoid spawning shells (`exec` / `sh -c`); use parameterized process APIs (`execFile` / `spawn` with argument arrays).',
+        '- Strictly allowlist expected input formats (e.g., valid hostnames or IDs).',
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  if (q.includes('broken access') || q.includes('rbac') || q.includes('idor') || q.includes('cwe-284') || q.includes('authorization')) {
+    return {
+      reply: [
+        '**Broken Access Control (CWE-284)** occurs when users can act outside their intended permissions (such as accessing `/admin` endpoints or another user\'s records).',
+        '',
+        '**How to prevent it:**',
+        '- Enforce server-side authorization and ownership checks (`WHERE user_id = ?`) on every protected route.',
+        '- Deny by default and verify roles before returning sensitive data or exports.',
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  if (q.includes('clickjacking') || q.includes('x-frame-options') || q.includes('frame-ancestors') || q.includes('cwe-1021')) {
+    return {
+      reply: [
+        '**Clickjacking (CWE-1021)** tricks users into clicking hidden UI elements inside an embedded `<iframe>`.',
+        '',
+        '**How to prevent it:** Send `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors \'none\'` on all sensitive pages.',
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  if (q.includes('directory listing') || q.includes('auto-index') || q.includes('cwe-548') || q.includes('.env') || q.includes('cwe-538')) {
+    return {
+      reply: [
+        '**Sensitive File & Directory Exposure (CWE-538 / CWE-548)** leaks configuration files (like `.env`) or file listings to the public internet.',
+        '',
+        '**How to prevent it:**',
+        '- Block access to dotfiles (`/.env`, `/.git`) in your web server or reverse proxy.',
+        '- Disable directory auto-indexing (`Options -Indexes` in Apache / `autoindex off` in Nginx).',
+        '- Rotate any secrets that may have been exposed.',
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  if (q.includes('2fa') || q.includes('mfa') || q.includes('two-factor') || q.includes('password') || q.includes('jwt') || q.includes('session')) {
+    return {
+      reply: [
+        '**Authentication & Session Hardening:**',
+        '- Enable **2FA / MFA** in **Settings -> Account Security** and hash passwords with strong adaptive algorithms (`bcrypt` / `argon2`).',
+        '- Store session tokens in `HttpOnly`, `Secure`, `SameSite=Lax` cookies and revoke sessions on logout or password change.',
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  if (q.includes('owasp')) {
+    return {
+      reply: [
+        'The **OWASP Top 10** highlights the most critical web application risks, including **Broken Access Control**, **Cryptographic Failures**, **Injection (SQLi/Command)**, **Security Misconfiguration**, and **SSRF**.',
+        '',
+        `In your SENTRIX account, your score is **${snap.securityScore}/100** with **${snap.totalOpen}** open finding(s) mapped to CWE & CVSS.`,
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
   if (q.includes('new scan') || q.includes('how to scan') || q.includes('run a scan') || q.includes('report') || q.includes('export')) {
     return {
       reply: [
@@ -376,18 +622,46 @@ function buildReply(rawMessage, snap) {
         '- **Scan Results**: Filter by asset or severity, inspect evidence in **View Details**, mark issues resolved, or export **CSV**.',
         '- **Reports**: Review overall score, 7-day trends, remediation progress, and download a printable **PDF**.',
       ].join('\n'),
-      suggestions: ['Explain my scan results', 'How can I fix vulnerabilities?'],
+      suggestions: buildDynamicSuggestions(snap),
     };
   }
 
-  // Friendly fallback with live context
+  // Match against any specific open finding in the user's live database
+  const matchedFinding = snap.allOpen.find((f) => {
+    const fname = f.name.toLowerCase();
+    const fcwe = (f.cve || '').toLowerCase();
+    if (q.includes(fname) || (fcwe && q.includes(fcwe))) return true;
+    const words = fname.split(/\s+/).filter((w) => w.length >= 4);
+    return words.length > 0 && words.every((w) => q.includes(w));
+  });
+  if (matchedFinding) {
+    return {
+      reply: [
+        `**${matchedFinding.name}** (**${matchedFinding.severity}**, ${matchedFinding.cve} / CVSS ${matchedFinding.cvss}) on \`${matchedFinding.asset}\`:`,
+        `- **Endpoint:** \`${matchedFinding.endpoint}\``,
+        `- **Details:** ${matchedFinding.description}`,
+        `- **Remediation:** ${matchedFinding.remediation}`,
+      ].join('\n'),
+      suggestions: buildDynamicSuggestions(snap),
+    };
+  }
+
+  // Dynamic, context-aware fallback tailored to the user's question & live posture
+  const topFindingText = snap.topOpen.length
+    ? `Your top open finding right now is **${snap.topOpen[0].name}** (${snap.topOpen[0].severity}) on \`${snap.topOpen[0].asset}\`.`
+    : 'You currently have no open findings.';
+  const lastDomainText = snap.lastScan
+    ? `Latest scan: **${snap.lastScan.domain}** (${snap.lastScan.risk_score}/100).`
+    : 'No scans have been run yet.';
+
   return {
     reply: [
-      `I can help with vulnerability explanations, remediation steps, and live summaries of your **${snap.totalOpen}** open finding(s) (score: **${snap.securityScore}/100**).`,
+      `I noticed you asked: *"${rawMessage.slice(0, 120)}"*. While I specialize in cybersecurity and your SENTRIX scan data (score: **${snap.securityScore}/100**, **${snap.totalOpen}** open finding(s); ${lastDomainText}), I don't have an external LLM API key configured on this server for general non-security chat.`,
       '',
-      'Try asking about **SQL Injection**, **XSS**, **CSRF**, **SSRF**, **TLS/HTTPS**, **security headers**, **cookies**, **open ports**, or click one of the prompts below.',
+      topFindingText,
+      'You can ask me about **any finding name**, **any scanned domain**, **severity counts**, **scan history**, or security topics like **SQLi, XSS, CSRF, SSRF, Command Injection, Broken Access Control, TLS, Headers, CORS, or 2FA**.',
     ].join('\n'),
-    suggestions: DEFAULT_SUGGESTIONS,
+    suggestions: buildDynamicSuggestions(snap),
   };
 }
 
@@ -564,7 +838,7 @@ router.post('/', requireAuth, enforceChatQuota, async (req, res) => {
   }
 
   if (!result) {
-    const builtIn = buildReply(message, snap);
+    const builtIn = buildReply(message, snap, history);
     result = { ...builtIn, provider: 'built-in' };
   }
 
