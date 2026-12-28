@@ -656,10 +656,11 @@ function buildReply(rawMessage, snap, history = []) {
 
   return {
     reply: [
-      `I noticed you asked: *"${rawMessage.slice(0, 120)}"*. While I specialize in cybersecurity and your SENTRIX scan data (score: **${snap.securityScore}/100**, **${snap.totalOpen}** open finding(s); ${lastDomainText}), I don't have an external LLM API key configured on this server for general non-security chat.`,
+      `I noticed you asked: *"${rawMessage.slice(0, 120)}"*.`,
       '',
-      topFindingText,
-      'You can ask me about **any finding name**, **any scanned domain**, **severity counts**, **scan history**, or security topics like **SQLi, XSS, CSRF, SSRF, Command Injection, Broken Access Control, TLS, Headers, CORS, or 2FA**.',
+      'To answer open-ended or custom questions outside built-in security analysis, the server needs a `GEMINI_API_KEY` environment variable configured (for example in Vercel Project Settings -> Environment Variables).',
+      '',
+      `In the meantime, here is your live SENTRIX context (score: **${snap.securityScore}/100**, **${snap.totalOpen}** open finding(s); ${lastDomainText}): ${topFindingText}`,
     ].join('\n'),
     suggestions: buildDynamicSuggestions(snap),
   };
@@ -678,23 +679,30 @@ function sanitizeHistory(rawHistory) {
 }
 
 function buildSystemPrompt(snap) {
-  const topIssues = snap.topOpen.length
-    ? snap.topOpen.map((f) => `- ${f.name} (${f.severity}) on ${f.asset}: ${f.remediation}`).join('\n')
+  const openList = (snap.allOpen && snap.allOpen.length ? snap.allOpen.slice(0, 12) : snap.topOpen) || [];
+  const topIssues = openList.length
+    ? openList.map((f) => `- ${f.name} (${f.severity}, ${f.cve || 'CWE-0'}) on ${f.asset} [${f.endpoint}]: ${f.remediation}`).join('\n')
     : 'None';
-  const lastScanText = snap.lastScan
-    ? `${snap.lastScan.domain} (${snap.lastScan.scan_type}, risk ${snap.lastScan.risk_score}/100)`
+  const scansList = snap.recentScans && snap.recentScans.length
+    ? snap.recentScans.slice(0, 8).map((s) => `- ${s.domain} (${s.scan_type}, status: ${s.status}, score: ${s.risk_score}/100)`).join('\n')
     : 'No scans yet';
 
   return [
     'You are the SENTRIX AI Assistant, a concise, defensive cybersecurity advisor inside the SENTRIX Vulnerability Assessment Platform.',
+    'Answer the user\'s actual question directly using the conversation history and their live SENTRIX security context below.',
     'Only provide defensive guidance, vulnerability explanations, and remediation steps. Never provide exploit payloads or attack instructions.',
     'Keep answers practical, formatted in clean markdown (short paragraphs or bullet lists).',
+    '',
+    'SENTRIX platform guidance:',
+    '- New Scan: runs a safe passive assessment (TLS/HTTPS, security headers, cookies, exposed metadata) on authorized HTTP/HTTPS targets.',
+    '- Scan Results: filter findings by asset/severity, inspect evidence in View Details, mark findings resolved, or export CSV.',
+    '- Reports: shows overall Security Score, 7-day trends, and printable PDF export.',
     '',
     'Live user security context:',
     `- Security Score: ${snap.securityScore}/100`,
     `- Open findings: ${snap.totalOpen} (Critical: ${snap.counts.Critical}, High: ${snap.counts.High}, Medium: ${snap.counts.Medium}, Low: ${snap.counts.Low})`,
     `- Resolved findings: ${snap.resolved} / ${snap.totalAll}`,
-    `- Latest scan: ${lastScanText}`,
+    `- Recent scans:\n${scansList}`,
     `- Top open issues:\n${topIssues}`,
   ].join('\n');
 }

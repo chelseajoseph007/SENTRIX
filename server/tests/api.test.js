@@ -419,6 +419,10 @@ test('SENTRIX AI Assistant (/api/chat): auth, validation, live context, and buil
     { q: 'Give me website security tips.', expect: 'HTTPS' },
     { q: 'What is phishing?', expect: 'DMARC' },
     { q: 'Explain CORS.', expect: 'Access-Control-Allow-Origin' },
+    { q: 'what is your job', expect: 'SENTRIX AI Assistant' },
+    { q: 'Summarize example.com', expect: 'example.com' },
+    { q: 'Show my critical findings', expect: 'Critical' },
+    { q: 'What is the weather in Tokyo?', expect: 'GEMINI_API_KEY' },
   ];
 
   for (const { q, expect } of prompts) {
