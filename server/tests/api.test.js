@@ -454,3 +454,105 @@ test('SENTRIX AI Assistant (/api/chat): auth, validation, live context, and buil
   }
   assert.ok(hit429, 'Expected per-user /api/chat rate limit (429) to trigger after 15 requests/min');
 });
+
+test('Account snapshot export, hydrate, and cold-start restore across logout and re-login', async () => {
+  const email = `persist-${Date.now()}@example.com`;
+  const password = 'PersistPass123!';
+  const reg = await api('/api/auth/register', {
+    method: 'POST',
+    body: { name: 'Persist Tester', email, password },
+  });
+  assert.equal(reg.status, 201);
+  const token = reg.data.token;
+  const userId = reg.data.user.id;
+
+  const png1x1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const updated = await api('/api/settings', {
+    method: 'PUT',
+    token,
+    body: {
+      name: 'Persist Updated',
+      avatarDataUrl: png1x1,
+      theme: 'light',
+      twoFactorEnabled: true,
+      notifications: { emailAlerts: false, scanComplete: true, criticalFindings: true, weeklyDigest: true },
+    },
+  });
+  assert.equal(updated.status, 200);
+
+  // Add a custom scan + finding directly in DB to simulate a completed scan
+  const testDb = new DatabaseSync(TEST_DB);
+  const customScanId = 'scan-custom-persist-1';
+  testDb.prepare(`
+    INSERT INTO scans (id, user_id, domain, target_url, scan_type, status, progress, stage, risk_score, is_demo, created_at, completed_at)
+    VALUES (?, ?, 'persist-target.org', 'https://persist-target.org', 'Standard Scan', 'complete', 100, 'Complete', 88, 0, datetime('now'), datetime('now'))
+  `).run(customScanId, userId);
+  testDb.prepare(`
+    INSERT INTO findings (id, scan_id, user_id, name, category, severity, asset, description, endpoint, cve, cvss, details, poc, remediation, resolved, is_demo)
+    VALUES ('f-persist-1', ?, ?, 'Missing HSTS', 'Other', 'Medium', 'persist-target.org', 'No HSTS header', 'https://persist-target.org/', 'CWE-523', '5.0', 'd', 'p', 'r', 1, 0)
+  `).run(customScanId, userId);
+  testDb.close();
+
+  // Export snapshot
+  const snapRes = await api('/api/auth/snapshot', { token });
+  assert.equal(snapRes.status, 200);
+  const snapshot = snapRes.data.snapshot;
+  assert.equal(snapshot.user.name, 'Persist Updated');
+  assert.equal(snapshot.user.theme, 'light');
+  assert.equal(snapshot.user.avatarDataUrl, png1x1);
+  assert.ok(snapshot.scans.some((s) => s.id === customScanId));
+  assert.ok(snapshot.findings.some((f) => f.id === 'f-persist-1' && f.resolved === 1));
+
+  // Simulate Vercel serverless cold-start wipe of this user
+  const wipeDb = new DatabaseSync(TEST_DB);
+  wipeDb.prepare('DELETE FROM users WHERE id = ?').run(userId);
+  wipeDb.close();
+
+  // Normal login fails after cold-start wipe
+  const failLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email, password },
+  });
+  assert.equal(failLogin.status, 401);
+
+  // Restore on re-login using client snapshot
+  const restoredLogin = await api('/api/auth/restore', {
+    method: 'POST',
+    body: { email, password, rememberMe: true, snapshot },
+  });
+  assert.equal(restoredLogin.status, 200);
+  assert.equal(restoredLogin.data.user.name, 'Persist Updated');
+  assert.equal(restoredLogin.data.user.theme, 'light');
+  assert.equal(restoredLogin.data.user.avatarDataUrl, png1x1);
+  assert.equal(restoredLogin.data.user.twoFactorEnabled, true);
+  assert.equal(restoredLogin.data.user.notifications.weeklyDigest, true);
+
+  // Verify restored scan history & finding resolved state
+  const scansAfter = await api('/api/scans', { token: restoredLogin.data.token });
+  assert.equal(scansAfter.status, 200);
+  assert.ok(scansAfter.data.scans.some((s) => s.domain === 'persist-target.org'));
+
+  const findingsAfter = await api(`/api/scans/${customScanId}/findings`, { token: restoredLogin.data.token });
+  assert.equal(findingsAfter.status, 200);
+  assert.equal(findingsAfter.data.findings[0].resolved, true);
+
+  // Wrong password on existing user is rejected by /api/auth/restore
+  const badRestore = await api('/api/auth/restore', {
+    method: 'POST',
+    body: { email, password: 'WrongPassword!', snapshot },
+  });
+  assert.equal(badRestore.status, 401);
+
+  // Simulate another cold-start wipe and test restore-session with valid JWT
+  const wipeDb2 = new DatabaseSync(TEST_DB);
+  wipeDb2.prepare('DELETE FROM users WHERE id = ?').run(restoredLogin.data.user.id);
+  wipeDb2.close();
+
+  const restoreSess = await api('/api/auth/restore-session', {
+    method: 'POST',
+    token: restoredLogin.data.token,
+    body: { snapshot },
+  });
+  assert.equal(restoreSess.status, 200);
+  assert.equal(restoreSess.data.user.name, 'Persist Updated');
+});

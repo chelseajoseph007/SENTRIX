@@ -3,7 +3,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET, JWT_EXPIRES_IN, COOKIE_SECURE, IS_VERCEL } = require('../config');
-const { db, logAudit, seedDemoDataForUser } = require('../db');
+const { db, logAudit, seedDemoDataForUser, exportUserSnapshot, restoreUserSnapshot } = require('../db');
 const { extractToken, requireAuth, sanitizeUser } = require('../middleware/auth');
 
 const router = express.Router();
@@ -150,6 +150,118 @@ router.post('/logout', (req, res) => {
 // GET /api/auth/me
 router.get('/me', requireAuth, (req, res) => {
   return res.json({ user: sanitizeUser(req.user) });
+});
+
+// GET /api/auth/snapshot — export full user profile, scans, findings, and notifications for client persistence
+router.get('/snapshot', requireAuth, (req, res) => {
+  const snapshot = exportUserSnapshot(req.user.id);
+  if (!snapshot) {
+    return res.status(404).json({ error: 'User not found.' });
+  }
+  return res.json({ snapshot });
+});
+
+// POST /api/auth/hydrate — restore client-persisted profile & scan history into a cold-started instance
+router.post('/hydrate', requireAuth, (req, res) => {
+  const snapshot = req.body?.snapshot;
+  if (!snapshot || typeof snapshot !== 'object') {
+    return res.status(400).json({ error: 'Snapshot payload is required.' });
+  }
+  restoreUserSnapshot(req.user.id, snapshot, { overwriteProfile: true });
+  const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+  return res.json({ user: sanitizeUser(updated) });
+});
+
+// POST /api/auth/restore — restore an account + snapshot on login after a serverless cold start
+router.post('/restore', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const rememberMe = req.body?.rememberMe !== false;
+  const snapshot = req.body?.snapshot;
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
+    return res.status(400).json({ error: 'Email and password are required.' });
+  }
+  if (!snapshot || typeof snapshot !== 'object' || !snapshot.user) {
+    return res.status(400).json({ error: 'Account snapshot is required.' });
+  }
+
+  let user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (user) {
+    const match = bcrypt.compareSync(password, user.password_hash);
+    if (!match) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+    if (IS_VERCEL) {
+      restoreUserSnapshot(user.id, snapshot, { overwriteProfile: true });
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+  } else {
+    const name = String(snapshot.user.name || email.split('@')[0] || 'User').trim().slice(0, 80);
+    if (password.length < 6 || password.length > 128) {
+      return res.status(400).json({ error: 'Invalid email or password.' });
+    }
+    const requestedId = typeof snapshot.user.id === 'string' && /^user-[a-zA-Z0-9-]+$/.test(snapshot.user.id)
+      ? snapshot.user.id
+      : null;
+    const idTaken = requestedId ? db.prepare('SELECT 1 FROM users WHERE id = ?').get(requestedId) : null;
+    const id = requestedId && !idTaken ? requestedId : 'user-' + crypto.randomUUID();
+    const passwordHash = bcrypt.hashSync(password, 10);
+
+    db.prepare(`
+      INSERT INTO users (id, name, email, password_hash, theme, two_factor_enabled)
+      VALUES (?, ?, ?, ?, 'dark', 0)
+    `).run(id, name, email, passwordHash);
+
+    restoreUserSnapshot(id, snapshot, { overwriteProfile: true });
+    logAudit(id, 'account_restored', { email });
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  }
+
+  const { token } = issueToken(req, res, user.id, rememberMe);
+  return res.json({ token, user: sanitizeUser(user) });
+});
+
+// POST /api/auth/restore-session — restore user + snapshot when a valid signed JWT hits a cold-started instance
+router.post('/restore-session', (req, res) => {
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({ error: 'Authentication required.' });
+  }
+  let payload;
+  try {
+    payload = jwt.verify(token, JWT_SECRET);
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired token.' });
+  }
+
+  const snapshot = req.body?.snapshot;
+  let user = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub);
+  if (!user) {
+    if (!snapshot || typeof snapshot !== 'object' || !snapshot.user || !snapshot.user.email) {
+      return res.status(401).json({ error: 'Session user no longer exists.' });
+    }
+    const email = String(snapshot.user.email).trim().toLowerCase();
+    const existingByEmail = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    if (existingByEmail) {
+      user = existingByEmail;
+    } else {
+      const name = String(snapshot.user.name || email.split('@')[0] || 'User').trim().slice(0, 80);
+      const randomPwHash = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
+      db.prepare(`
+        INSERT INTO users (id, name, email, password_hash, theme, two_factor_enabled)
+        VALUES (?, ?, ?, ?, 'dark', 0)
+      `).run(payload.sub, name, email, randomPwHash);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub);
+    }
+  }
+
+  if (snapshot && typeof snapshot === 'object') {
+    restoreUserSnapshot(user.id, snapshot, { overwriteProfile: true });
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+  }
+
+  return res.json({ user: sanitizeUser(user) });
 });
 
 // GET /api/auth/sessions — list active sessions for current user

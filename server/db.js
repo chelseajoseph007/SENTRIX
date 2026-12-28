@@ -373,6 +373,199 @@ function initDatabase() {
 
 initDatabase();
 
+function exportUserSnapshot(userId) {
+  const user = db.prepare(`
+    SELECT id, name, email, avatar_data_url, theme, two_factor_enabled,
+           notif_email_alerts, notif_scan_complete, notif_critical_findings, notif_weekly_digest, created_at
+    FROM users WHERE id = ?
+  `).get(userId);
+  if (!user) return null;
+
+  const scans = db.prepare(`
+    SELECT id, domain, target_url, scan_type, modules_json, status, progress, stage, risk_score, is_demo, error_message, created_at, completed_at
+    FROM scans WHERE user_id = ?
+    ORDER BY datetime(created_at) DESC
+  `).all(userId);
+
+  const findings = db.prepare(`
+    SELECT id, scan_id, name, category, severity, asset, description, endpoint, cve, cvss, details, poc, remediation, resolved, is_demo, created_at
+    FROM findings WHERE user_id = ?
+    ORDER BY datetime(created_at) DESC
+  `).all(userId);
+
+  const notifications = db.prepare(`
+    SELECT id, title, meta, unread, created_at
+    FROM notifications WHERE user_id = ?
+    ORDER BY datetime(created_at) DESC
+    LIMIT 50
+  `).all(userId);
+
+  return {
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      avatarDataUrl: user.avatar_data_url || null,
+      theme: user.theme || 'dark',
+      twoFactorEnabled: Boolean(user.two_factor_enabled),
+      notifications: {
+        emailAlerts: Boolean(user.notif_email_alerts),
+        scanComplete: Boolean(user.notif_scan_complete),
+        criticalFindings: Boolean(user.notif_critical_findings),
+        weeklyDigest: Boolean(user.notif_weekly_digest),
+      },
+      createdAt: user.created_at,
+    },
+    scans,
+    findings,
+    notifications,
+  };
+}
+
+function restoreUserSnapshot(userId, snapshot, { overwriteProfile = false } = {}) {
+  if (!snapshot || typeof snapshot !== 'object') return;
+
+  const u = snapshot.user;
+  if (overwriteProfile && u && typeof u === 'object') {
+    const existingUser = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    if (existingUser) {
+      const name = typeof u.name === 'string' && u.name.trim() ? u.name.trim().slice(0, 80) : existingUser.name;
+      const theme = u.theme === 'light' || u.theme === 'dark' ? u.theme : existingUser.theme;
+      const twoFactor = u.twoFactorEnabled !== undefined ? (u.twoFactorEnabled ? 1 : 0) : existingUser.two_factor_enabled;
+      let avatar = existingUser.avatar_data_url;
+      if (u.avatarDataUrl === null) {
+        avatar = null;
+      } else if (
+        typeof u.avatarDataUrl === 'string' &&
+        /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(u.avatarDataUrl) &&
+        u.avatarDataUrl.length <= 2_000_000
+      ) {
+        avatar = u.avatarDataUrl;
+      }
+      const np = u.notifications || {};
+      const emailAlerts = np.emailAlerts !== undefined ? (np.emailAlerts ? 1 : 0) : existingUser.notif_email_alerts;
+      const scanComplete = np.scanComplete !== undefined ? (np.scanComplete ? 1 : 0) : existingUser.notif_scan_complete;
+      const criticalFindings = np.criticalFindings !== undefined ? (np.criticalFindings ? 1 : 0) : existingUser.notif_critical_findings;
+      const weeklyDigest = np.weeklyDigest !== undefined ? (np.weeklyDigest ? 1 : 0) : existingUser.notif_weekly_digest;
+
+      db.prepare(`
+        UPDATE users
+        SET name = ?, avatar_data_url = ?, theme = ?, two_factor_enabled = ?,
+            notif_email_alerts = ?, notif_scan_complete = ?, notif_critical_findings = ?, notif_weekly_digest = ?
+        WHERE id = ?
+      `).run(name, avatar, theme, twoFactor, emailAlerts, scanComplete, criticalFindings, weeklyDigest, userId);
+    }
+  }
+
+  if (Array.isArray(snapshot.scans)) {
+    // If the DB only has freshly seeded demo scans and the snapshot has an explicit scan list,
+    // remove demo scans that the user deleted so the restored history matches exactly.
+    const nonDemoCount = db.prepare('SELECT COUNT(*) AS cnt FROM scans WHERE user_id = ? AND is_demo = 0').get(userId)?.cnt || 0;
+    if (nonDemoCount === 0 && overwriteProfile) {
+      const snapshotScanIds = new Set(snapshot.scans.map((s) => String(s?.id || '')));
+      const demoScans = db.prepare('SELECT id FROM scans WHERE user_id = ? AND is_demo = 1').all(userId);
+      const delScan = db.prepare('DELETE FROM scans WHERE id = ? AND user_id = ?');
+      for (const ds of demoScans) {
+        if (!snapshotScanIds.has(ds.id)) {
+          delScan.run(ds.id, userId);
+        }
+      }
+    }
+
+    const upsertScan = db.prepare(`
+      INSERT INTO scans (id, user_id, domain, target_url, scan_type, modules_json, status, progress, stage, risk_score, is_demo, error_message, created_at, completed_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        status = excluded.status,
+        progress = excluded.progress,
+        stage = excluded.stage,
+        risk_score = excluded.risk_score,
+        error_message = excluded.error_message,
+        completed_at = excluded.completed_at
+      WHERE scans.user_id = excluded.user_id
+    `);
+
+    for (const s of snapshot.scans) {
+      if (!s || !s.id || !s.domain || !s.target_url) continue;
+      const status = s.status === 'running' || s.status === 'queued' ? 'failed' : String(s.status || 'complete');
+      upsertScan.run(
+        String(s.id).slice(0, 100),
+        userId,
+        String(s.domain).slice(0, 255),
+        String(s.target_url).slice(0, 500),
+        String(s.scan_type || 'Standard Scan').slice(0, 60),
+        s.modules_json ? String(s.modules_json) : null,
+        status,
+        Number.isFinite(Number(s.progress)) ? Number(s.progress) : 100,
+        String(s.stage || 'Complete').slice(0, 200),
+        Number.isFinite(Number(s.risk_score)) ? Number(s.risk_score) : 100,
+        s.is_demo ? 1 : 0,
+        s.error_message ? String(s.error_message).slice(0, 500) : null,
+        s.created_at || new Date().toISOString(),
+        s.completed_at || null
+      );
+    }
+  }
+
+  if (Array.isArray(snapshot.findings)) {
+    const validScanIds = new Set(
+      db.prepare('SELECT id FROM scans WHERE user_id = ?').all(userId).map((r) => r.id)
+    );
+    const upsertFinding = db.prepare(`
+      INSERT INTO findings (id, scan_id, user_id, name, category, severity, asset, description, endpoint, cve, cvss, details, poc, remediation, resolved, is_demo, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        resolved = excluded.resolved
+      WHERE findings.user_id = excluded.user_id
+    `);
+
+    for (const f of snapshot.findings) {
+      if (!f || !f.id || !f.scan_id || !validScanIds.has(String(f.scan_id))) continue;
+      upsertFinding.run(
+        String(f.id).slice(0, 100),
+        String(f.scan_id).slice(0, 100),
+        userId,
+        String(f.name || 'Finding').slice(0, 200),
+        String(f.category || 'Other').slice(0, 80),
+        ['Critical', 'High', 'Medium', 'Low'].includes(f.severity) ? f.severity : 'Low',
+        String(f.asset || '').slice(0, 255),
+        String(f.description || '').slice(0, 1000),
+        String(f.endpoint || '').slice(0, 500),
+        String(f.cve || 'CWE-0').slice(0, 40),
+        String(f.cvss || '0.0').slice(0, 10),
+        String(f.details || '').slice(0, 4000),
+        String(f.poc || '').slice(0, 4000),
+        String(f.remediation || '').slice(0, 4000),
+        f.resolved ? 1 : 0,
+        f.is_demo ? 1 : 0,
+        f.created_at || new Date().toISOString()
+      );
+    }
+  }
+
+  if (Array.isArray(snapshot.notifications)) {
+    const upsertNotif = db.prepare(`
+      INSERT INTO notifications (id, user_id, title, meta, unread, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        unread = excluded.unread
+      WHERE notifications.user_id = excluded.user_id
+    `);
+
+    for (const n of snapshot.notifications) {
+      if (!n || !n.id || !n.title) continue;
+      upsertNotif.run(
+        String(n.id).slice(0, 100),
+        userId,
+        String(n.title).slice(0, 300),
+        String(n.meta || '').slice(0, 300),
+        n.unread ? 1 : 0,
+        n.created_at || new Date().toISOString()
+      );
+    }
+  }
+}
+
 module.exports = {
   db,
   formatRelativeTime,
@@ -381,4 +574,6 @@ module.exports = {
   computeSecurityScore,
   buildSevenDaySecurityTrend,
   buildSevenDayVulnTrend,
+  exportUserSnapshot,
+  restoreUserSnapshot,
 };
