@@ -6,6 +6,32 @@
   const TOKEN_KEY = 'sentrix_jwt_token';
   const ACTIVE_EMAIL_KEY = 'sentrix_active_email';
   const VAULT_PREFIX = 'sentrix_vault_v1:';
+  const AVATAR_PREFIX = 'sentrix_avatar_v1:';
+
+  function readAvatarBackup(email) {
+    const norm = normalizeEmail(email);
+    if (!norm) return null;
+    try {
+      const val = localStorage.getItem(AVATAR_PREFIX + norm);
+      return val && val.startsWith('data:image/') ? val : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeAvatarBackup(email, dataUrl) {
+    const norm = normalizeEmail(email);
+    if (!norm) return;
+    try {
+      if (dataUrl && typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
+        localStorage.setItem(AVATAR_PREFIX + norm, dataUrl);
+      } else if (dataUrl === null) {
+        localStorage.removeItem(AVATAR_PREFIX + norm);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }
 
   function normalizeEmail(email) {
     return String(email || '').trim().toLowerCase();
@@ -262,10 +288,14 @@
         setToken(res.token);
         setActiveEmail(res.user?.email || normEmail);
         if (vault && vault.user) {
+          const backupAvatar = readAvatarBackup(normEmail);
+          const mergedVault = !vault.user.avatarDataUrl && backupAvatar
+            ? { ...vault, user: { ...vault.user, avatarDataUrl: backupAvatar } }
+            : vault;
           try {
             const hydrated = await request('/api/auth/hydrate', {
               method: 'POST',
-              body: JSON.stringify({ snapshot: vault }),
+              body: JSON.stringify({ snapshot: mergedVault }),
             });
             if (hydrated && hydrated.user) {
               res.user = hydrated.user;
@@ -273,6 +303,16 @@
           } catch {
             // ignore hydrate error
           }
+        }
+        const avatarBackup = readAvatarBackup(res.user?.email || normEmail);
+        if (res.user && !res.user.avatarDataUrl && avatarBackup) {
+          res.user = { ...res.user, avatarDataUrl: avatarBackup };
+          request('/api/settings', {
+            method: 'PUT',
+            body: JSON.stringify({ avatarDataUrl: avatarBackup }),
+          }).catch(() => null);
+        } else if (res.user && res.user.avatarDataUrl) {
+          writeAvatarBackup(res.user.email || normEmail, res.user.avatarDataUrl);
         }
         hydratedThisLoad = true;
         await savePasswordVerifier(normEmail, password);
@@ -534,9 +574,12 @@
         });
         if (res && res.user && res.user.email) {
           const norm = normalizeEmail(res.user.email);
+          if (Object.prototype.hasOwnProperty.call(payload || {}, 'avatarDataUrl')) {
+            writeAvatarBackup(norm, res.user.avatarDataUrl || null);
+          }
           const existing = readVault(norm) || { version: 1, email: norm };
           writeVault(norm, { ...existing, user: res.user, updatedAt: new Date().toISOString() });
-          syncSnapshotToVault(norm);
+          await syncSnapshotToVault(norm);
         }
         return res;
       },

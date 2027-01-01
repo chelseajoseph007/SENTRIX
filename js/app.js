@@ -748,7 +748,8 @@
         const res = await api.auth.login(email, pw, rememberMe);
         api.setToken(res.token);
         currentUser = res.user;
-        applyTheme(currentUser.theme);
+        applyTheme(getSavedTheme() || 'dark', false);
+        renderUserChrome();
         showToast(`Welcome back, ${currentUser.name.split(' ')[0]}!`);
         navigate('dashboard');
       } catch (err) {
@@ -774,7 +775,8 @@
         const res = await api.auth.register(name, email, pw);
         api.setToken(res.token);
         currentUser = res.user;
-        applyTheme(currentUser.theme);
+        applyTheme(getSavedTheme() || 'dark', false);
+        renderUserChrome();
         showToast('Account created! Welcome to SENTRIX.');
         navigate('dashboard');
       } catch (err) {
@@ -901,24 +903,55 @@
       }
     });
 
+    function compressAvatarFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read image file.'));
+        reader.onload = () => {
+          const rawUrl = String(reader.result || '');
+          const img = new Image();
+          img.onerror = () => resolve(rawUrl);
+          img.onload = () => {
+            try {
+              const maxSide = 256;
+              const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) return resolve(rawUrl);
+              ctx.drawImage(img, 0, 0, w, h);
+              const compressed = canvas.toDataURL('image/jpeg', 0.85);
+              resolve(compressed && compressed.length < rawUrl.length ? compressed : rawUrl);
+            } catch {
+              resolve(rawUrl);
+            }
+          };
+          img.src = rawUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     // Settings
     $('changeAvatarBtn').addEventListener('click', () => $('avatarFileInput').click());
-    $('avatarFileInput').addEventListener('change', (e) => {
+    $('avatarFileInput').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const res = await api.settings.update({ avatarDataUrl: String(reader.result) });
-          currentUser = res.user;
-          renderSettings();
-          renderUserChrome();
-          showToast('Profile picture updated.');
-        } catch (err) {
-          handleApiError(err, 'Could not upload avatar.');
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const avatarDataUrl = await compressAvatarFile(file);
+        const res = await api.settings.update({ avatarDataUrl });
+        currentUser = res.user;
+        renderSettings();
+        renderUserChrome();
+        showToast('Profile picture updated.');
+      } catch (err) {
+        handleApiError(err, 'Could not upload avatar.');
+      } finally {
+        e.target.value = '';
+      }
     });
 
     $('darkModeToggle').addEventListener('change', async (e) => {
