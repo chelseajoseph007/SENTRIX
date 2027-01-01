@@ -683,8 +683,9 @@ html[data-theme="light"] .auth-form-panel {
   border-color: rgba(35, 233, 158, 0.22);
 }
 
-html[data-theme="light"] .stat-card-score {
-  background: linear-gradient(135deg, #ecfbf5 0%, #ffffff 100%);
+html.in-app[data-theme="light"] .stat-card-score {
+  background: linear-gradient(135deg, #F0EAFF 0%, #FFFFFF 100%);
+  border-color: #E6DDF4;
 }
 
 .score-shield-badge {
@@ -1021,8 +1022,9 @@ html[data-theme="light"] .stat-card-score {
   transition: all var(--transition);
 }
 
-html[data-theme="light"] .scan-type-card {
-  background: #f5f9fc;
+html.in-app[data-theme="light"] .scan-type-card {
+  background: #FFFFFF;
+  border-color: #E6DDF4;
 }
 
 .scan-type-card:hover {
@@ -1036,8 +1038,9 @@ html[data-theme="light"] .scan-type-card {
   box-shadow: 0 0 18px rgba(35, 233, 158, 0.22);
 }
 
-html[data-theme="light"] .scan-type-card.selected {
-  background: #e9faf3;
+html.in-app[data-theme="light"] .scan-type-card.selected {
+  background: linear-gradient(135deg, #F0EAFF 0%, #E9DFFF 100%);
+  border-color: #8250D7;
 }
 
 .scan-type-icon {
@@ -1081,8 +1084,8 @@ html[data-theme="light"] .scan-type-card.selected {
   color: #a6f7d8;
 }
 
-html[data-theme="light"] .scan-type-card.selected .scan-type-meta small {
-  color: #0c7a52;
+html.in-app[data-theme="light"] .scan-type-card.selected .scan-type-meta small {
+  color: #81758F;
 }
 
 .custom-options-panel {

@@ -59,7 +59,8 @@
 
   function applyTheme(theme, persist = false) {
     const mode = theme === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', mode);
+    const isApp = APP_ROUTES.has(currentRoute);
+    document.documentElement.setAttribute('data-theme', isApp ? mode : 'dark');
     if (persist) {
       try {
         localStorage.setItem(THEME_STORAGE_KEY, mode);
@@ -112,6 +113,8 @@
 
     const isAppRoute = APP_ROUTES.has(route);
     document.documentElement.classList.toggle('in-app', isAppRoute);
+    const activeTheme = getSavedTheme() || (currentUser && currentUser.theme) || 'dark';
+    document.documentElement.setAttribute('data-theme', isAppRoute ? activeTheme : 'dark');
 
     homeView.classList.toggle('active', route === 'home');
     loginView.classList.toggle('active', route === 'login');

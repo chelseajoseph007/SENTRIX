@@ -7,12 +7,16 @@
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem('sentrix_theme');
-        document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
         var h = (window.location.hash || '').replace('#', '').toLowerCase();
         var appRoutes = ['dashboard', 'new-scan', 'scan-results', 'reports', 'settings'];
-        if (appRoutes.indexOf(h) !== -1) {
+        var isApp = appRoutes.indexOf(h) !== -1;
+        var saved = localStorage.getItem('sentrix_theme');
+        if (isApp) {
           document.documentElement.classList.add('in-app');
+          document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+        } else {
+          document.documentElement.classList.remove('in-app');
+          document.documentElement.setAttribute('data-theme', 'dark');
         }
       } catch (e) {
         document.documentElement.setAttribute('data-theme', 'dark');
