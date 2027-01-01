@@ -54,8 +54,8 @@
       />`;
     }).join('');
 
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const trackStroke = isLight ? 'rgba(120, 75, 50, 0.09)' : 'rgba(255,255,255,0.06)';
+    const isLight = document.documentElement.classList.contains('in-app') && document.documentElement.getAttribute('data-theme') === 'light';
+    const trackStroke = isLight ? 'rgba(130, 80, 215, 0.1)' : 'rgba(255,255,255,0.06)';
     container.innerHTML = `
       <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Risk Distribution Donut Chart">
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${trackStroke}" stroke-width="${strokeW}" />
@@ -127,13 +127,13 @@
     const lineD = smoothPath(pts);
     const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`;
 
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const gridStroke = isLight ? 'rgba(180, 120, 90, 0.16)' : 'rgba(160,200,225,0.12)';
-    const axisFill = isLight ? '#7c6354' : '#7c96aa';
-    const xFill = isLight ? '#7c6354' : '#89a3b8';
-    const accent = isLight ? '#c2593f' : '#23e99e';
-    const lineAccent = isLight ? '#c2593f' : '#24ec9f';
-    const dotBorder = isLight ? '#fffaf4' : '#081825';
+    const isLight = document.documentElement.classList.contains('in-app') && document.documentElement.getAttribute('data-theme') === 'light';
+    const gridStroke = isLight ? '#E6DDF4' : 'rgba(160,200,225,0.12)';
+    const axisFill = isLight ? '#81758F' : '#7c96aa';
+    const xFill = isLight ? '#81758F' : '#89a3b8';
+    const accent = isLight ? '#8250D7' : '#23e99e';
+    const lineAccent = isLight ? '#8250D7' : '#24ec9f';
+    const dotBorder = isLight ? '#FFFFFF' : '#081825';
 
     const gridSvg = ticks.map((t) => {
       const y = padT + innerH - (t / 100) * innerH;
@@ -187,11 +187,11 @@
     const innerH = h - padT - padB;
     const ticks = [0, 25, 50, 75, 100];
 
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const gridStroke = isLight ? 'rgba(180, 120, 90, 0.16)' : 'rgba(160,200,225,0.12)';
-    const axisFill = isLight ? '#7c6354' : '#7c96aa';
-    const xFill = isLight ? '#7c6354' : '#89a3b8';
-    const dotBorder = isLight ? '#fffaf4' : '#081825';
+    const isLight = document.documentElement.classList.contains('in-app') && document.documentElement.getAttribute('data-theme') === 'light';
+    const gridStroke = isLight ? '#E6DDF4' : 'rgba(160,200,225,0.12)';
+    const axisFill = isLight ? '#81758F' : '#7c96aa';
+    const xFill = isLight ? '#81758F' : '#89a3b8';
+    const dotBorder = isLight ? '#FFFFFF' : '#081825';
     const critColor = isLight ? '#dc2626' : '#22e99f';
     const highColor = isLight ? '#ea580c' : '#f59238';
     const medColor = isLight ? '#ca8a04' : '#f5c842';
@@ -271,16 +271,17 @@
     const semiCirc = Math.PI * r;
     const dashLen = (clamped / 100) * semiCirc;
 
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const trackStroke = isLight ? 'rgba(120, 75, 50, 0.12)' : 'rgba(255,255,255,0.1)';
-    const subColor = isLight ? '#7c6354' : '#89a3b8';
+    const isLight = document.documentElement.classList.contains('in-app') && document.documentElement.getAttribute('data-theme') === 'light';
+    const trackStroke = isLight ? '#E9DFFF' : 'rgba(255,255,255,0.1)';
+    const arcStroke = isLight ? '#8250D7' : 'url(#ringGrad)';
+    const subColor = isLight ? '#81758F' : '#89a3b8';
 
     container.innerHTML = `
       <svg viewBox="0 0 150 86" role="img" aria-label="Risk Score ${clamped}">
         <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}"
               fill="none" stroke="${trackStroke}" stroke-width="12" stroke-linecap="round" />
         <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}"
-              fill="none" stroke="url(#ringGrad)" stroke-width="12" stroke-linecap="round"
+              fill="none" stroke="${arcStroke}" stroke-width="12" stroke-linecap="round"
               stroke-dasharray="${dashLen.toFixed(1)} ${semiCirc.toFixed(1)}"
               filter="url(#softGlow)" />
         <text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="var(--text-primary)" font-size="28" font-weight="700">${clamped}</text>
@@ -297,14 +298,15 @@
     const circ = 2 * Math.PI * r;
     const offset = circ * (1 - clamped / 100);
 
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const trackStroke = isLight ? 'rgba(120, 75, 50, 0.1)' : 'rgba(255,255,255,0.08)';
-    const labelFill = isLight ? '#c2593f' : '#23e99e';
+    const isLight = document.documentElement.classList.contains('in-app') && document.documentElement.getAttribute('data-theme') === 'light';
+    const trackStroke = isLight ? '#E9DFFF' : 'rgba(255,255,255,0.08)';
+    const arcStroke = isLight ? (clamped < 60 ? '#ec4899' : '#8250D7') : 'url(#ringGrad)';
+    const labelFill = isLight ? (clamped < 60 ? '#be123c' : '#8250D7') : '#23e99e';
 
     container.innerHTML = `
       <svg viewBox="0 0 164 164" role="img" aria-label="Overall Security ${clamped}%">
         <circle cx="82" cy="82" r="${r}" fill="none" stroke="${trackStroke}" stroke-width="15" />
-        <circle cx="82" cy="82" r="${r}" fill="none" stroke="url(#ringGrad)" stroke-width="15"
+        <circle cx="82" cy="82" r="${r}" fill="none" stroke="${arcStroke}" stroke-width="15"
                 stroke-linecap="round"
                 stroke-dasharray="${circ.toFixed(1)}"
                 stroke-dashoffset="${offset.toFixed(1)}"

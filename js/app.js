@@ -110,10 +110,13 @@
     const loginView = $('view-login');
     const appShell = $('app-shell');
 
+    const isAppRoute = APP_ROUTES.has(route);
+    document.documentElement.classList.toggle('in-app', isAppRoute);
+
     homeView.classList.toggle('active', route === 'home');
     loginView.classList.toggle('active', route === 'login');
 
-    if (APP_ROUTES.has(route)) {
+    if (isAppRoute) {
       appShell.classList.remove('hidden');
       document.querySelectorAll('.app-view').forEach((el) => {
         el.classList.toggle('active', el.id === `view-${route}`);

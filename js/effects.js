@@ -41,7 +41,9 @@
 
     function step() {
       ctx.clearRect(0, 0, width, height);
-      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const isLight =
+        document.documentElement.classList.contains('in-app') &&
+        document.documentElement.getAttribute('data-theme') === 'light';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -54,7 +56,7 @@
         if (p.y > height + 10) p.y = -10;
 
         const dotColor = isLight
-          ? (p.color === '35, 233, 158' ? '194, 89, 63' : '234, 154, 114')
+          ? (p.color === '35, 233, 158' ? '124, 58, 237' : '167, 139, 250')
           : p.color;
 
         ctx.beginPath();
@@ -73,7 +75,7 @@
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
             ctx.strokeStyle = isLight
-              ? `rgba(194, 89, 63, ${(1 - dist / 130) * 0.08})`
+              ? `rgba(124, 58, 237, ${(1 - dist / 130) * 0.08})`
               : `rgba(35, 233, 158, ${(1 - dist / 130) * 0.1})`;
             ctx.lineWidth = 0.8;
             ctx.stroke();

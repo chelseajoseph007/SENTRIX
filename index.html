@@ -9,6 +9,11 @@
       try {
         var saved = localStorage.getItem('sentrix_theme');
         document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+        var h = (window.location.hash || '').replace('#', '').toLowerCase();
+        var appRoutes = ['dashboard', 'new-scan', 'scan-results', 'reports', 'settings'];
+        if (appRoutes.indexOf(h) !== -1) {
+          document.documentElement.classList.add('in-app');
+        }
       } catch (e) {
         document.documentElement.setAttribute('data-theme', 'dark');
       }
