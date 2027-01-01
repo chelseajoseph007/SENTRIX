@@ -325,14 +325,46 @@
       },
     },
     dashboard: {
-      get: () => request('/api/dashboard'),
+      get: async () => {
+        const data = await request('/api/dashboard');
+        const email = getActiveEmail();
+        const vault = email ? readVault(email) : null;
+        if (vault && Array.isArray(vault.scans) && vault.scans.length > 0) {
+          const serverDomains = new Set((data.recentScans || []).map((s) => s.domain));
+          const hasMissingVaultScan = vault.scans.some((s) => !s.is_demo && !s.isDemo && !serverDomains.has(s.domain));
+          if (hasMissingVaultScan) {
+            await request('/api/auth/hydrate', {
+              method: 'POST',
+              body: JSON.stringify({ snapshot: vault }),
+            }).catch(() => null);
+            return request('/api/dashboard');
+          }
+        }
+        return data;
+      },
     },
     scans: {
-      list: () => request('/api/scans'),
+      list: async () => {
+        const data = await request('/api/scans');
+        const email = getActiveEmail();
+        const vault = email ? readVault(email) : null;
+        if (vault && Array.isArray(vault.scans) && vault.scans.length > 0) {
+          const serverIds = new Set((data.scans || []).map((s) => s.id));
+          const hasMissingScan = vault.scans.some((s) => !s.is_demo && !s.isDemo && !serverIds.has(s.id));
+          if (hasMissingScan) {
+            await request('/api/auth/hydrate', {
+              method: 'POST',
+              body: JSON.stringify({ snapshot: vault }),
+            }).catch(() => null);
+            return request('/api/scans');
+          }
+        }
+        return data;
+      },
       get: async (id) => {
         const data = await request(`/api/scans/${encodeURIComponent(id)}`);
         if (data && data.scan && (data.scan.status === 'complete' || data.scan.status === 'failed')) {
-          syncSnapshotToVault();
+          await syncSnapshotToVault();
         }
         return data;
       },
@@ -342,7 +374,59 @@
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        syncSnapshotToVault();
+        if (data && data.scan && (data.scan.status === 'complete' || data.scan.status === 'failed')) {
+          const email = getActiveEmail();
+          let vault = email ? readVault(email) : null;
+          if (!vault && email) {
+            await syncSnapshotToVault();
+            vault = readVault(email);
+          }
+          if (vault) {
+            const s = data.scan;
+            const scanRow = {
+              id: s.id,
+              domain: s.domain,
+              target_url: s.url,
+              scan_type: s.type,
+              status: s.status,
+              progress: s.progress,
+              stage: s.stage,
+              risk_score: s.riskScore,
+              is_demo: s.isDemo ? 1 : 0,
+              error_message: s.errorMessage || null,
+              created_at: s.createdAt || new Date().toISOString(),
+              completed_at: s.completedAt || new Date().toISOString(),
+            };
+            const existingScans = (vault.scans || []).filter((x) => x.id !== s.id);
+            const newFindings = Array.isArray(data.findings)
+              ? data.findings.map((f) => ({
+                  id: f.id,
+                  scan_id: f.scanId || s.id,
+                  name: f.name,
+                  category: f.category || 'Other',
+                  severity: f.severity,
+                  asset: f.asset,
+                  description: f.description,
+                  endpoint: f.endpoint,
+                  cve: f.cve || 'CWE-0',
+                  cvss: f.cvss || '0.0',
+                  details: f.details,
+                  poc: f.poc,
+                  remediation: f.remediation,
+                  resolved: f.resolved ? 1 : 0,
+                  is_demo: f.isDemo ? 1 : 0,
+                  created_at: f.createdAt || new Date().toISOString(),
+                }))
+              : [];
+            const existingFindings = (vault.findings || []).filter((x) => x.scan_id !== s.id);
+            writeVault(email, {
+              ...vault,
+              scans: [scanRow, ...existingScans],
+              findings: [...newFindings, ...existingFindings],
+              updatedAt: new Date().toISOString(),
+            });
+          }
+        }
         return data;
       },
       remove: async (id) => {
@@ -352,12 +436,29 @@
       },
     },
     findings: {
-      list: (params = {}) => {
+      list: async (params = {}) => {
         const qs = new URLSearchParams();
         Object.entries(params).forEach(([k, v]) => {
           if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
         });
-        return request(`/api/findings?${qs.toString()}`);
+        const data = await request(`/api/findings?${qs.toString()}`);
+        const requestedAsset = params.asset && params.asset !== 'all' ? String(params.asset) : null;
+        const email = getActiveEmail();
+        const vault = email ? readVault(email) : null;
+        if (vault && Array.isArray(vault.scans)) {
+          const serverAssets = new Set(data.assets || []);
+          const hasMissingAsset = requestedAsset
+            ? (!serverAssets.has(requestedAsset) && vault.scans.some((s) => s.domain === requestedAsset))
+            : vault.scans.some((s) => !s.is_demo && !s.isDemo && !serverAssets.has(s.domain));
+          if (hasMissingAsset) {
+            await request('/api/auth/hydrate', {
+              method: 'POST',
+              body: JSON.stringify({ snapshot: vault }),
+            }).catch(() => null);
+            return request(`/api/findings?${qs.toString()}`);
+          }
+        }
+        return data;
       },
       get: (id) => request(`/api/findings/${encodeURIComponent(id)}`),
       setResolved: async (id, resolved) => {
@@ -383,7 +484,19 @@
       },
     },
     reports: {
-      get: () => request('/api/reports'),
+      get: async () => {
+        const data = await request('/api/reports');
+        const email = getActiveEmail();
+        const vault = email ? readVault(email) : null;
+        if (vault && Array.isArray(vault.findings) && vault.findings.length > (data.remediation?.total || 0)) {
+          await request('/api/auth/hydrate', {
+            method: 'POST',
+            body: JSON.stringify({ snapshot: vault }),
+          }).catch(() => null);
+          return request('/api/reports');
+        }
+        return data;
+      },
     },
     notifications: {
       list: () => request('/api/notifications'),

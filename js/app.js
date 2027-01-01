@@ -549,6 +549,36 @@
         startBtn.style.opacity = '';
       };
 
+      const finishScan = async (s) => {
+        if (s.status === 'complete') {
+          if (scanPollTimer) {
+            clearInterval(scanPollTimer);
+            scanPollTimer = null;
+          }
+          progressFill.style.width = '100%';
+          progressPct.textContent = '100%';
+          progressStage.textContent = s.stage || 'Complete';
+          await refreshNotifications();
+          setTimeout(() => {
+            resetScanUi();
+            resultsAssetFilter = s.domain || domain;
+            resultsFilterSev = null;
+            resultsPage = 1;
+            showToast(`Passive scan completed for ${s.domain || domain}.`);
+            navigate('scan-results');
+          }, 420);
+        } else if (s.status === 'failed') {
+          resetScanUi();
+          showToast(s.errorMessage || `Scan failed for ${s.domain || domain}.`, 'error');
+        }
+      };
+
+      // On serverless (Vercel), POST /api/scans completes in-request and returns complete/failed immediately
+      if (startRes.scan.status === 'complete' || startRes.scan.status === 'failed') {
+        await finishScan(startRes.scan);
+        return;
+      }
+
       scanPollTimer = setInterval(async () => {
         try {
           const poll = await api.scans.get(scanId);
@@ -557,21 +587,8 @@
           progressPct.textContent = `${s.progress}%`;
           progressStage.textContent = s.stage;
 
-          if (s.status === 'complete') {
-            clearInterval(scanPollTimer);
-            scanPollTimer = null;
-            await refreshNotifications();
-            setTimeout(() => {
-              resetScanUi();
-              resultsAssetFilter = domain;
-              resultsFilterSev = null;
-              resultsPage = 1;
-              showToast(`Passive scan completed for ${domain}.`);
-              navigate('scan-results');
-            }, 420);
-          } else if (s.status === 'failed') {
-            resetScanUi();
-            showToast(s.errorMessage || `Scan failed for ${domain}.`, 'error');
+          if (s.status === 'complete' || s.status === 'failed') {
+            await finishScan(s);
           }
         } catch (err) {
           resetScanUi();
@@ -840,10 +857,24 @@
 
     $('exportReportBtn').addEventListener('click', exportFindingsCsv);
 
-    // Reports PDF
-    $('downloadPdfBtn').addEventListener('click', () => {
-      showToast('Preparing printable PDF report...');
-      setTimeout(() => window.print(), 300);
+    // Reports PDF (direct full-color PDF download)
+    $('downloadPdfBtn').addEventListener('click', async () => {
+      if (!backendOnline || !currentUser) return;
+      const btn = $('downloadPdfBtn');
+      btn.disabled = true;
+      showToast('Generating full-color PDF report...');
+      try {
+        const [reportData, scansRes] = await Promise.all([
+          api.reports.get(),
+          api.scans.list().catch(() => ({ scans: cachedScans })),
+        ]);
+        await window.SentrixReportPdf.downloadReportPdf(reportData, currentUser, scansRes.scans || cachedScans);
+        showToast('Color PDF report downloaded.');
+      } catch (err) {
+        handleApiError(err, 'Could not generate PDF report.');
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     // Settings

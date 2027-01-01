@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
 const express = require('express');
-const { normalizeTargetUrl } = require('../config');
+const { IS_VERCEL, normalizeTargetUrl } = require('../config');
 const { db, formatRelativeTime, logAudit } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { runPassiveScan } = require('../scanner/passiveScanner');
@@ -246,11 +246,58 @@ router.post('/', requireAuth, (req, res) => {
       });
     });
 
-  if (vercelWaitUntil) {
-    vercelWaitUntil(scheduleScan());
-  } else {
-    scheduleScan();
+  if (IS_VERCEL) {
+    // On Vercel serverless, /tmp SQLite is per-instance; complete the scan in-request
+    // so the caller immediately receives the real scan and findings without cross-instance 404s.
+    return runScanTask().then(() => {
+      const completed = db.prepare('SELECT * FROM scans WHERE id = ?').get(scanId);
+      const findingRows = db.prepare(`
+        SELECT * FROM findings
+        WHERE scan_id = ? AND user_id = ?
+        ORDER BY
+          CASE severity WHEN 'Critical' THEN 1 WHEN 'High' THEN 2 WHEN 'Medium' THEN 3 ELSE 4 END,
+          datetime(created_at) DESC
+      `).all(scanId, userId);
+
+      return res.status(completed && completed.status === 'failed' ? 200 : 201).json({
+        scan: {
+          id: completed.id,
+          domain: completed.domain,
+          url: completed.target_url,
+          type: completed.scan_type,
+          status: completed.status,
+          progress: completed.progress,
+          stage: completed.stage,
+          riskScore: completed.risk_score,
+          isDemo: Boolean(completed.is_demo),
+          errorMessage: completed.error_message,
+          timeLabel: formatRelativeTime(completed.created_at),
+          createdAt: completed.created_at,
+          completedAt: completed.completed_at,
+        },
+        findings: findingRows.map((r) => ({
+          id: r.id,
+          scanId: r.scan_id,
+          name: r.name,
+          category: r.category,
+          severity: r.severity,
+          asset: r.asset,
+          description: r.description,
+          endpoint: r.endpoint,
+          cve: r.cve,
+          cvss: r.cvss,
+          details: r.details,
+          poc: r.poc,
+          remediation: r.remediation,
+          resolved: Boolean(r.resolved),
+          isDemo: Boolean(r.is_demo),
+          createdAt: r.created_at,
+        })),
+      });
+    });
   }
+
+  scheduleScan();
 
   return res.status(202).json({
     scan: {
