@@ -41,6 +41,7 @@
 
     function step() {
       ctx.clearRect(0, 0, width, height);
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -52,9 +53,13 @@
         if (p.y < -10) p.y = height + 10;
         if (p.y > height + 10) p.y = -10;
 
+        const dotColor = isLight
+          ? (p.color === '35, 233, 158' ? '194, 89, 63' : '234, 154, 114')
+          : p.color;
+
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
+        ctx.fillStyle = `rgba(${dotColor}, ${isLight ? p.alpha * 0.65 : p.alpha})`;
         ctx.fill();
 
         // Subtle connecting mesh line between nearby particles
@@ -67,7 +72,9 @@
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
-            ctx.strokeStyle = `rgba(35, 233, 158, ${(1 - dist / 130) * 0.1})`;
+            ctx.strokeStyle = isLight
+              ? `rgba(194, 89, 63, ${(1 - dist / 130) * 0.08})`
+              : `rgba(35, 233, 158, ${(1 - dist / 130) * 0.1})`;
             ctx.lineWidth = 0.8;
             ctx.stroke();
           }

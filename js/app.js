@@ -46,9 +46,27 @@
   }
 
   /* ---------------- Theme ---------------- */
-  function applyTheme(theme) {
+  const THEME_STORAGE_KEY = 'sentrix_theme';
+
+  function getSavedTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'light' || saved === 'dark' ? saved : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function applyTheme(theme, persist = false) {
     const mode = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', mode);
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, mode);
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+    }
     const toggle = $('darkModeToggle');
     const label = $('themeModeLabel');
     if (toggle) toggle.checked = mode === 'dark';
@@ -464,7 +482,7 @@
 
   /* ---------------- Settings ---------------- */
   function renderSettings() {
-    const user = currentUser || { name: 'Chelsea Joseph', email: 'chelsea@example.com', theme: 'dark' };
+    const user = currentUser || { name: 'Chelsea Joseph', email: 'chelsea@example.com', theme: getSavedTheme() || 'dark' };
     $('settingsUserName').textContent = user.name;
     $('settingsUserEmail').textContent = user.email;
     const preview = $('settingsAvatarPreview');
@@ -474,7 +492,7 @@
     } else {
       preview.innerHTML = `<span id="settingsAvatarText">${escapeHtml(initial)}</span>`;
     }
-    applyTheme(user.theme);
+    applyTheme(getSavedTheme() || user.theme || 'dark', false);
   }
 
   /* ---------------- Modal Helpers ---------------- */
@@ -899,8 +917,14 @@
 
     $('darkModeToggle').addEventListener('change', async (e) => {
       const nextTheme = e.target.checked ? 'dark' : 'light';
-      applyTheme(nextTheme);
-      if (!currentUser) return;
+      applyTheme(nextTheme, true);
+      if (state.dashboard) renderDashboard();
+      if (state.results) renderScanResults();
+      if (state.reports) renderReports();
+      if (!currentUser) {
+        showToast(`Switched to ${nextTheme} mode.`);
+        return;
+      }
       try {
         const res = await api.settings.update({ theme: nextTheme });
         currentUser = res.user;
@@ -1251,7 +1275,7 @@
 
   /* ---------------- Bootstrap ---------------- */
   async function init() {
-    applyTheme('dark');
+    applyTheme(getSavedTheme() || 'dark', false);
     bindEvents();
 
     // Check backend health & restore session if JWT is valid
@@ -1261,7 +1285,8 @@
       try {
         const me = await api.auth.me();
         currentUser = me.user;
-        applyTheme(currentUser.theme);
+        const saved = getSavedTheme();
+        applyTheme(saved || currentUser.theme || 'dark', false);
       } catch {
         currentUser = null;
         api.setToken(null);

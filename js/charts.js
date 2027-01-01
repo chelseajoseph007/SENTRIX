@@ -54,9 +54,11 @@
       />`;
     }).join('');
 
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const trackStroke = isLight ? 'rgba(120, 75, 50, 0.09)' : 'rgba(255,255,255,0.06)';
     container.innerHTML = `
       <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Risk Distribution Donut Chart">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="${strokeW}" />
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${trackStroke}" stroke-width="${strokeW}" />
         ${paths}
       </svg>
     `;
@@ -125,20 +127,28 @@
     const lineD = smoothPath(pts);
     const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`;
 
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const gridStroke = isLight ? 'rgba(180, 120, 90, 0.16)' : 'rgba(160,200,225,0.12)';
+    const axisFill = isLight ? '#7c6354' : '#7c96aa';
+    const xFill = isLight ? '#7c6354' : '#89a3b8';
+    const accent = isLight ? '#c2593f' : '#23e99e';
+    const lineAccent = isLight ? '#c2593f' : '#24ec9f';
+    const dotBorder = isLight ? '#fffaf4' : '#081825';
+
     const gridSvg = ticks.map((t) => {
       const y = padT + innerH - (t / 100) * innerH;
       return `
-        <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(160,200,225,0.12)" stroke-width="1" />
-        <text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="#7c96aa" font-size="9.5">${t}</text>
+        <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="${gridStroke}" stroke-width="1" />
+        <text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="${axisFill}" font-size="9.5">${t}</text>
       `;
     }).join('');
 
     const xLabels = pts.map((p) => `
-      <text x="${p.x}" y="${h - 8}" text-anchor="middle" fill="#89a3b8" font-size="9.5">${p.day}</text>
+      <text x="${p.x}" y="${h - 8}" text-anchor="middle" fill="${xFill}" font-size="9.5">${p.day}</text>
     `).join('');
 
     const dots = pts.map((p) => `
-      <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#23e99e" stroke="#081825" stroke-width="2"
+      <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${accent}" stroke="${dotBorder}" stroke-width="2"
               class="trend-pt" data-day="${p.day}" data-score="${p.score}" style="cursor:pointer;" />
     `).join('');
 
@@ -146,7 +156,7 @@
       <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Security Trend Chart">
         ${gridSvg}
         <path d="${areaD}" fill="url(#trendAreaGrad)" class="chart-fade-in" />
-        <path d="${lineD}" fill="none" stroke="#24ec9f" stroke-width="2.6" filter="url(#softGlow)" class="chart-line-draw" />
+        <path d="${lineD}" fill="none" stroke="${lineAccent}" stroke-width="2.6" filter="url(#softGlow)" class="chart-line-draw" />
         ${xLabels}
         ${dots}
       </svg>
@@ -155,7 +165,7 @@
     container.querySelectorAll('.trend-pt').forEach((pt) => {
       pt.addEventListener('mousemove', (e) => {
         pt.setAttribute('r', '6.5');
-        showTooltip(e, `<strong>${pt.getAttribute('data-day')}</strong><br/>Security Score: <span style="color:#23e99e">${pt.getAttribute('data-score')}</span>`);
+        showTooltip(e, `<strong>${pt.getAttribute('data-day')}</strong><br/>Security Score: <span style="color:${accent}">${pt.getAttribute('data-score')}</span>`);
       });
       pt.addEventListener('mouseleave', () => {
         pt.setAttribute('r', '4.5');
@@ -177,11 +187,21 @@
     const innerH = h - padT - padB;
     const ticks = [0, 25, 50, 75, 100];
 
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const gridStroke = isLight ? 'rgba(180, 120, 90, 0.16)' : 'rgba(160,200,225,0.12)';
+    const axisFill = isLight ? '#7c6354' : '#7c96aa';
+    const xFill = isLight ? '#7c6354' : '#89a3b8';
+    const dotBorder = isLight ? '#fffaf4' : '#081825';
+    const critColor = isLight ? '#dc2626' : '#22e99f';
+    const highColor = isLight ? '#ea580c' : '#f59238';
+    const medColor = isLight ? '#ca8a04' : '#f5c842';
+    const lowColor = isLight ? '#2563eb' : '#30b4f5';
+
     const gridSvg = ticks.map((t) => {
       const y = padT + innerH - (t / 100) * innerH;
       return `
-        <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(160,200,225,0.12)" stroke-width="1" />
-        <text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="#7c96aa" font-size="9.5">${t}</text>
+        <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="${gridStroke}" stroke-width="1" />
+        <text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="${axisFill}" font-size="9.5">${t}</text>
       `;
     }).join('');
 
@@ -203,12 +223,12 @@
     const critArea = `${critLine} L ${critPts[critPts.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${critPts[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`;
 
     const xLabels = critPts.map((p) => `
-      <text x="${p.x}" y="${h - 8}" text-anchor="middle" fill="#89a3b8" font-size="9.5">${p.day}</text>
+      <text x="${p.x}" y="${h - 8}" text-anchor="middle" fill="${xFill}" font-size="9.5">${p.day}</text>
     `).join('');
 
     function makeDots(pts, label, color) {
       return pts.map((p) => `
-        <circle cx="${p.x}" cy="${p.y}" r="3.8" fill="${color}" stroke="#081825" stroke-width="1.5"
+        <circle cx="${p.x}" cy="${p.y}" r="3.8" fill="${color}" stroke="${dotBorder}" stroke-width="1.5"
                 class="mt-pt" data-day="${p.day}" data-label="${label}" data-val="${p.val}" data-color="${color}" style="cursor:pointer;" />
       `).join('');
     }
@@ -217,15 +237,15 @@
       <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Vulnerability Trend Chart">
         ${gridSvg}
         <path d="${critArea}" fill="url(#multiAreaGrad)" class="chart-fade-in" />
-        <path d="${critLine}" fill="none" stroke="#22e99f" stroke-width="2.4" filter="url(#softGlow)" class="chart-line-draw" />
-        <path d="${smoothPath(highPts)}" fill="none" stroke="#f59238" stroke-width="1.6" stroke-opacity="0.78" class="chart-line-draw" />
-        <path d="${smoothPath(medPts)}" fill="none" stroke="#f5c842" stroke-width="1.4" stroke-opacity="0.7" class="chart-line-draw" />
-        <path d="${smoothPath(lowPts)}" fill="none" stroke="#30b4f5" stroke-width="1.4" stroke-opacity="0.7" class="chart-line-draw" />
+        <path d="${critLine}" fill="none" stroke="${critColor}" stroke-width="2.4" filter="url(#softGlow)" class="chart-line-draw" />
+        <path d="${smoothPath(highPts)}" fill="none" stroke="${highColor}" stroke-width="1.6" stroke-opacity="0.78" class="chart-line-draw" />
+        <path d="${smoothPath(medPts)}" fill="none" stroke="${medColor}" stroke-width="1.4" stroke-opacity="0.7" class="chart-line-draw" />
+        <path d="${smoothPath(lowPts)}" fill="none" stroke="${lowColor}" stroke-width="1.4" stroke-opacity="0.7" class="chart-line-draw" />
         ${xLabels}
-        ${makeDots(critPts, 'Total Risk Index', '#22e99f')}
-        ${makeDots(highPts, 'High', '#f59238')}
-        ${makeDots(medPts, 'Medium', '#f5c842')}
-        ${makeDots(lowPts, 'Low', '#30b4f5')}
+        ${makeDots(critPts, isLight ? 'Critical' : 'Total Risk Index', critColor)}
+        ${makeDots(highPts, 'High', highColor)}
+        ${makeDots(medPts, 'Medium', medColor)}
+        ${makeDots(lowPts, 'Low', lowColor)}
       </svg>
     `;
 
@@ -251,16 +271,20 @@
     const semiCirc = Math.PI * r;
     const dashLen = (clamped / 100) * semiCirc;
 
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const trackStroke = isLight ? 'rgba(120, 75, 50, 0.12)' : 'rgba(255,255,255,0.1)';
+    const subColor = isLight ? '#7c6354' : '#89a3b8';
+
     container.innerHTML = `
       <svg viewBox="0 0 150 86" role="img" aria-label="Risk Score ${clamped}">
         <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}"
-              fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" stroke-linecap="round" />
+              fill="none" stroke="${trackStroke}" stroke-width="12" stroke-linecap="round" />
         <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}"
               fill="none" stroke="url(#ringGrad)" stroke-width="12" stroke-linecap="round"
               stroke-dasharray="${dashLen.toFixed(1)} ${semiCirc.toFixed(1)}"
               filter="url(#softGlow)" />
         <text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="var(--text-primary)" font-size="28" font-weight="700">${clamped}</text>
-        <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#89a3b8" font-size="10">Risk Score</text>
+        <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="${subColor}" font-size="10">Risk Score</text>
       </svg>
     `;
   }
@@ -273,9 +297,13 @@
     const circ = 2 * Math.PI * r;
     const offset = circ * (1 - clamped / 100);
 
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const trackStroke = isLight ? 'rgba(120, 75, 50, 0.1)' : 'rgba(255,255,255,0.08)';
+    const labelFill = isLight ? '#c2593f' : '#23e99e';
+
     container.innerHTML = `
       <svg viewBox="0 0 164 164" role="img" aria-label="Overall Security ${clamped}%">
-        <circle cx="82" cy="82" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="15" />
+        <circle cx="82" cy="82" r="${r}" fill="none" stroke="${trackStroke}" stroke-width="15" />
         <circle cx="82" cy="82" r="${r}" fill="none" stroke="url(#ringGrad)" stroke-width="15"
                 stroke-linecap="round"
                 stroke-dasharray="${circ.toFixed(1)}"
@@ -283,7 +311,7 @@
                 transform="rotate(-90 82 82)"
                 filter="url(#softGlow)" />
         <text x="82" y="79" text-anchor="middle" fill="var(--text-primary)" font-size="29" font-weight="700">${clamped}%</text>
-        <text x="82" y="100" text-anchor="middle" fill="#23e99e" font-size="12.5" font-weight="600">${label}</text>
+        <text x="82" y="100" text-anchor="middle" fill="${labelFill}" font-size="12.5" font-weight="600">${label}</text>
       </svg>
     `;
   }
