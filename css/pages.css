@@ -27,12 +27,6 @@
     linear-gradient(135deg, #040a14 0%, #05121d 55%, #040d17 100%);
 }
 
-html[data-theme="light"] .landing-radial-glow {
-  background:
-    radial-gradient(circle 540px at 73% 40%, rgba(25, 224, 152, 0.16), transparent 68%),
-    linear-gradient(135deg, #f3f9fc 0%, #e7f4f1 100%);
-}
-
 .landing-waves {
   position: absolute;
   inset: 0;
@@ -220,17 +214,6 @@ html[data-theme="light"] .landing-radial-glow {
   text-shadow: 0 0 10px rgba(35, 233, 158, 0.5);
 }
 
-html[data-theme="light"] .ghost-speech-bubble {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(18, 165, 120, 0.62);
-  box-shadow: 0 10px 24px rgba(10, 40, 35, 0.14), 0 0 12px rgba(35, 233, 158, 0.16);
-}
-
-html[data-theme="light"] .ghost-speech-bubble::after {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: rgba(18, 165, 120, 0.62);
-}
-
 .ghost-body-stage,
 .ghost-bob-wrap,
 .ghost-flip-wrap {
@@ -279,11 +262,6 @@ html[data-theme="light"] .ghost-speech-bubble::after {
   background: rgba(12, 32, 46, 0.85);
 }
 
-html[data-theme="light"] .strip-item {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(18, 165, 120, 0.28);
-}
-
 .strip-icon {
   width: 26px;
   height: 26px;
@@ -312,10 +290,6 @@ html[data-theme="light"] .strip-item {
   padding: 84px 40px;
   background: rgba(4, 12, 21, 0.9);
   border-top: 1px solid var(--border-subtle);
-}
-
-html[data-theme="light"] .landing-section {
-  background: rgba(255, 255, 255, 0.85);
 }
 
 .landing-section-inner {
@@ -525,10 +499,6 @@ html[data-theme="light"] .landing-section {
   align-items: center;
   justify-content: center;
   box-shadow: var(--shadow-card);
-}
-
-html[data-theme="light"] .auth-form-panel {
-  background: #ffffff;
 }
 
 .auth-form-inner {

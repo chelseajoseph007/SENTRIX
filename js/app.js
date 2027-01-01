@@ -113,7 +113,7 @@
 
     const isAppRoute = APP_ROUTES.has(route);
     document.documentElement.classList.toggle('in-app', isAppRoute);
-    const activeTheme = getSavedTheme() || (currentUser && currentUser.theme) || 'dark';
+    const activeTheme = getSavedTheme() || 'dark';
     document.documentElement.setAttribute('data-theme', isAppRoute ? activeTheme : 'dark');
 
     homeView.classList.toggle('active', route === 'home');
@@ -498,7 +498,7 @@
     } else {
       preview.innerHTML = `<span id="settingsAvatarText">${escapeHtml(initial)}</span>`;
     }
-    applyTheme(getSavedTheme() || user.theme || 'dark', false);
+    applyTheme(getSavedTheme() || 'dark', false);
   }
 
   /* ---------------- Modal Helpers ---------------- */
@@ -1292,7 +1292,7 @@
         const me = await api.auth.me();
         currentUser = me.user;
         const saved = getSavedTheme();
-        applyTheme(saved || currentUser.theme || 'dark', false);
+        applyTheme(saved || 'dark', false);
       } catch {
         currentUser = null;
         api.setToken(null);
