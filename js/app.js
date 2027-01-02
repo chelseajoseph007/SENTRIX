@@ -16,6 +16,8 @@
   let resultsPage = 1;
   const RESULTS_PER_PAGE = 3;
   let scanPollTimer = null;
+  let scanRedirectTimer = null;
+  let scanInFlight = false;
   let notificationsCache = [];
   let cachedFindings = [];
   let cachedScans = [];
@@ -514,9 +516,31 @@
   }
 
   /* ---------------- Live Passive Scan Launcher + Polling ---------------- */
+  function resetScanUi() {
+    if (scanPollTimer) {
+      clearInterval(scanPollTimer);
+      scanPollTimer = null;
+    }
+    if (scanRedirectTimer) {
+      clearTimeout(scanRedirectTimer);
+      scanRedirectTimer = null;
+    }
+    scanInFlight = false;
+    $('scanProgressBox')?.classList.add('hidden');
+    $('newScanForm')?.classList.remove('is-scanning');
+    const startBtn = $('startScanBtn');
+    if (startBtn) {
+      startBtn.classList.remove('btn-scanning');
+      startBtn.disabled = false;
+      startBtn.style.opacity = '';
+    }
+    const progressFill = $('scanProgressFill');
+    if (progressFill) progressFill.style.width = '0%';
+  }
+
   async function startNewScan(e) {
     e.preventDefault();
-    if (scanPollTimer) return;
+    if (scanInFlight || scanPollTimer || scanRedirectTimer) return;
 
     const rawUrl = $('scanUrlInput').value.trim();
     const authorized = $('permissionCheck').checked;
@@ -540,6 +564,9 @@
     const startBtn = $('startScanBtn');
     const scanCard = $('newScanForm');
 
+    scanInFlight = true;
+    if (startBtn) startBtn.disabled = true;
+
     try {
       const startRes = await api.scans.start({
         url: rawUrl,
@@ -560,20 +587,8 @@
       progressPct.textContent = `${startRes.scan.progress}%`;
       progressStage.textContent = startRes.scan.stage;
 
-      const resetScanUi = () => {
-        if (scanPollTimer) {
-          clearInterval(scanPollTimer);
-          scanPollTimer = null;
-        }
-        progressBox.classList.add('hidden');
-        scanCard.classList.remove('is-scanning');
-        startBtn.classList.remove('btn-scanning');
-        progressFill.style.width = '0%';
-        startBtn.disabled = false;
-        startBtn.style.opacity = '';
-      };
-
       const finishScan = async (s) => {
+        const targetDomain = s.domain || domain;
         if (s.status === 'complete') {
           if (scanPollTimer) {
             clearInterval(scanPollTimer);
@@ -583,17 +598,25 @@
           progressPct.textContent = '100%';
           progressStage.textContent = s.stage || 'Complete';
           await refreshNotifications();
-          setTimeout(() => {
+          if (!currentUser) {
             resetScanUi();
-            resultsAssetFilter = s.domain || domain;
-            resultsFilterSev = null;
-            resultsPage = 1;
-            showToast(`Passive scan completed for ${s.domain || domain}.`);
-            navigate('scan-results');
+            return;
+          }
+          scanRedirectTimer = setTimeout(() => {
+            const shouldNavigate = currentRoute === 'new-scan' && Boolean(currentUser);
+            resetScanUi();
+            if (!currentUser) return;
+            showToast(`Passive scan completed for ${targetDomain}.`);
+            if (shouldNavigate) {
+              resultsAssetFilter = targetDomain;
+              resultsFilterSev = null;
+              resultsPage = 1;
+              navigate('scan-results');
+            }
           }, 420);
         } else if (s.status === 'failed') {
           resetScanUi();
-          showToast(s.errorMessage || `Scan failed for ${s.domain || domain}.`, 'error');
+          showToast(s.errorMessage || `Scan failed for ${targetDomain}.`, 'error');
         }
       };
 
@@ -620,6 +643,7 @@
         }
       }, 650);
     } catch (err) {
+      resetScanUi();
       handleApiError(err, 'Could not start scan.');
     }
   }
@@ -795,6 +819,7 @@
       api.setToken(null);
       currentUser = null;
       notificationsCache = [];
+      resetScanUi();
       setChatbotOpen(false);
       resetChatMessages();
       if ($('loginEmail')) $('loginEmail').value = '';
@@ -1148,14 +1173,20 @@
   let chatBusy = false;
   let chatOpen = false;
   let chatHistory = [];
+  let chatRequestId = 0;
+  let chatFocusTimer = null;
 
   function setChatbotOpen(open) {
     chatOpen = Boolean(open);
+    if (chatFocusTimer) {
+      clearTimeout(chatFocusTimer);
+      chatFocusTimer = null;
+    }
     const widget = $('chatbotWidget');
     const btn = $('sidebarChatbotBtn');
     if (widget) {
       widget.classList.toggle('is-open', chatOpen);
-      if (!chatOpen) widget.classList.remove('is-thinking');
+      widget.classList.toggle('is-thinking', chatOpen && chatBusy);
       widget.setAttribute('aria-hidden', chatOpen ? 'false' : 'true');
     }
     if (btn) {
@@ -1167,13 +1198,20 @@
       if (!$('chatbotMessages')?.children.length) {
         resetChatMessages();
       }
-      setTimeout(() => $('chatbotInput')?.focus(), 180);
+      chatFocusTimer = setTimeout(() => {
+        chatFocusTimer = null;
+        if (chatOpen) $('chatbotInput')?.focus();
+      }, 180);
     }
   }
 
   function resetChatMessages() {
+    chatRequestId += 1;
+    chatBusy = false;
     chatHistory = [];
     $('chatbotWidget')?.classList.remove('is-thinking');
+    const sendBtn = $('chatbotSendBtn');
+    if (sendBtn) sendBtn.disabled = false;
     const wrap = $('chatbotMessages');
     if (!wrap) return;
     wrap.innerHTML = `
@@ -1255,6 +1293,7 @@
     const sendBtn = $('chatbotSendBtn');
     if (!wrap) return;
 
+    const reqId = ++chatRequestId;
     chatBusy = true;
     if (input) input.value = '';
     if (sendBtn) sendBtn.disabled = true;
@@ -1265,7 +1304,7 @@
     userRow.innerHTML = `<div class="chat-bubble">${escapeHtml(msg)}</div>`;
     wrap.appendChild(userRow);
 
-    widget?.classList.add('is-thinking');
+    if (chatOpen) widget?.classList.add('is-thinking');
     scrollChatBottom();
 
     const appendBotReply = (htmlContent) => {
@@ -1283,10 +1322,12 @@
 
     try {
       const res = await api.chat.send(msg, chatHistory);
+      if (reqId !== chatRequestId) return;
       const remaining = CHAT_MIN_THINKING_MS - (Date.now() - thinkingStart);
       if (remaining > 0) {
         await new Promise((resolve) => setTimeout(resolve, remaining));
       }
+      if (reqId !== chatRequestId) return;
       appendBotReply(formatChatText(res.reply));
       chatHistory.push({ role: 'user', content: msg });
       chatHistory.push({ role: 'assistant', content: res.reply });
@@ -1295,6 +1336,7 @@
         renderChatSuggestions(res.suggestions);
       }
     } catch (err) {
+      if (reqId !== chatRequestId) return;
       let errorText = 'The AI assistant is temporarily unavailable. Please verify the SENTRIX server is running and try again.';
       if (err?.status === 401) {
         errorText = 'Your session expired. Please sign in again to continue chatting.';
@@ -1304,11 +1346,13 @@
       appendBotReply(formatChatText(errorText));
       if (err?.status === 401) handleApiError(err);
     } finally {
-      chatBusy = false;
-      widget?.classList.remove('is-thinking');
-      if (sendBtn) sendBtn.disabled = false;
-      scrollChatBottom();
-      input?.focus();
+      if (reqId === chatRequestId) {
+        chatBusy = false;
+        widget?.classList.remove('is-thinking');
+        if (sendBtn) sendBtn.disabled = false;
+        scrollChatBottom();
+        if (chatOpen) input?.focus();
+      }
     }
   }
 

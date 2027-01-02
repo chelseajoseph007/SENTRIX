@@ -835,30 +835,32 @@ router.post('/', requireAuth, enforceChatQuota, async (req, res) => {
   const history = sanitizeHistory(req.body?.history);
   const snap = getUserSecuritySnapshot(req.user.id);
 
+  let fallbackFrom = null;
   let result = await callGemini(message, history, snap);
-  if (result?.error && OPENAI_API_KEY) {
-    // If Gemini fails and OpenAI is also configured, try OpenAI before returning an error
-    const fallbackOpenAi = await callOpenAI(message, history, snap);
-    if (fallbackOpenAi && !fallbackOpenAi.error) {
-      result = fallbackOpenAi;
-    }
-  } else if (!result) {
-    result = await callOpenAI(message, history, snap);
-  }
-
   if (result?.error) {
-    return res.status(result.error.status).json({ error: result.error.error });
+    fallbackFrom = 'gemini';
+    console.warn(`[SENTRIX Chat] Gemini failed (${result.error.status}): ${result.error.error}`);
+  }
+  if (!result || result.error) {
+    const openAiResult = await callOpenAI(message, history, snap);
+    if (openAiResult?.error) {
+      fallbackFrom = fallbackFrom ? `${fallbackFrom},openai` : 'openai';
+      console.warn(`[SENTRIX Chat] OpenAI failed (${openAiResult.error.status}): ${openAiResult.error.error}`);
+    } else if (openAiResult) {
+      result = openAiResult;
+    }
   }
 
-  if (!result) {
+  if (!result || result.error) {
     const builtIn = buildReply(message, snap, history);
-    result = { ...builtIn, provider: 'built-in' };
+    result = { ...builtIn, provider: 'built-in', fallback: Boolean(fallbackFrom) };
   }
 
   return res.json({
     reply: result.reply,
     suggestions: result.suggestions,
     provider: result.provider,
+    fallback: Boolean(result.fallback),
     aiConfigured: Boolean(GEMINI_API_KEY || OPENAI_API_KEY),
     context: {
       securityScore: snap.securityScore,
